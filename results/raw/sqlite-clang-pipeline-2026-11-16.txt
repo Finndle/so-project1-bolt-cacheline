@@ -1,0 +1,113 @@
+== baseline ==
+sqlite workload done
+baseline wall=0.54 user=0.47 sys=0.01 maxrss=48272KB
+== instrument ==
+BOLT-INFO: Target architecture: x86_64
+BOLT-INFO: BOLT version: 5bd538799a5dccc133375554b279cb5f34e772d5
+BOLT-INFO: first alloc address is 0x200000
+BOLT-INFO: creating new program header table at address 0x400000, offset 0x200000
+BOLT-WARNING: debug info will be stripped from the binary. Use -update-debug-sections to keep it.
+BOLT-INFO: enabling relocation mode
+BOLT-INFO: forcing -jump-tables=move for instrumentation
+BOLT-INFO: enabling lite mode
+BOLT-INFO: 0 out of 2005 functions in the binary (0.0%) have non-empty execution profile
+BOLT-INSTRUMENTER: Number of indirect call site descriptors: 4613
+BOLT-INSTRUMENTER: Number of indirect call target descriptors: 1962
+BOLT-INSTRUMENTER: Number of function descriptors: 1962
+BOLT-INSTRUMENTER: Number of branch counters: 34593
+BOLT-INSTRUMENTER: Number of ST leaf node counters: 16290
+BOLT-INSTRUMENTER: Number of direct call counters: 0
+BOLT-INSTRUMENTER: Total number of counters: 50883
+BOLT-INSTRUMENTER: Total size of counters: 407064 bytes (static alloc memory)
+BOLT-INSTRUMENTER: Total size of string table emitted: 39875 bytes in file
+BOLT-INSTRUMENTER: Total size of descriptors: 3179148 bytes in file
+BOLT-INSTRUMENTER: Profile will be saved to file /tmp/prof.fdata
+BOLT-INFO: 18377 instructions were shortened
+BOLT-INFO: removed 221 empty blocks
+BOLT-INFO: UCE removed 1810 blocks and 111351 bytes of code
+BOLT-INFO: padding code to 0xa00000 to accommodate hot text
+BOLT-INFO: output linked against instrumentation runtime library, lib entry point is 0xaa5910
+BOLT-INFO: clear procedure is 0xaa1300
+BOLT-INFO: patched build-id (flipped first and last bits)
+BOLT-INFO: setting __bolt_runtime_start to 0xaa5910
+BOLT-INFO: setting __bolt_runtime_fini to 0xaa5950
+BOLT-INFO: setting __hot_start to 0x600000
+BOLT-INFO: setting __hot_end to 0x8ab6b8
+BOLT-INFO: runtime library finalization was hooked via DT_FINI, set to 0xaa5950
+BOLT-INFO: runtime library initialization was hooked via ELF Header Entry Point, set to 0xaa5910
+== run instrumented ==
+sqlite workload done
+instrumented wall=3.30 user=2.94 sys=0.04 maxrss=55032KB
+== profile ==
+-rw------- 1 root root 593K Nov 16 19:01 /tmp/prof.fdata
+== optimize ==
+BOLT-INFO: Target architecture: x86_64
+BOLT-INFO: BOLT version: 5bd538799a5dccc133375554b279cb5f34e772d5
+BOLT-INFO: first alloc address is 0x200000
+BOLT-INFO: creating new program header table at address 0x400000, offset 0x200000
+BOLT-WARNING: debug info will be stripped from the binary. Use -update-debug-sections to keep it.
+BOLT-INFO: enabling relocation mode
+BOLT-INFO: enabling lite mode
+BOLT-INFO: pre-processing profile using branch profile reader
+BOLT-INFO: forcing -jump-tables=move as PIC jump table was detected in function sqlite3_str_vappendf
+BOLT-INFO: 506 out of 2005 functions in the binary (25.2%) have non-empty execution profile
+BOLT-INFO: 16 functions with profile could not be optimized
+BOLT-INFO: profile for 1 objects was ignored
+BOLT-INFO: profile quality metrics for the hottest 506 functions (reporting top 5% values): function CFG discontinuity 0.00%; call graph flow conservation gap 0.00%; CFG flow conservation gap 0.00% (weighted) 0.00% (worst); exception handling usage 0.00% (of total BBEC) 0.00% (of total InvokeEC)
+BOLT-INFO: 9815 instructions were shortened
+BOLT-INFO: removed 787 empty blocks
+BOLT-INFO: basic block reordering modified layout of 441 functions (87.15% of profiled, 21.98% of total)
+BOLT-INFO: UCE removed 1 blocks and 10 bytes of code
+BOLT-INFO: splitting separates 162069 hot bytes from 312796 cold bytes (34.13% of split functions is hot).
+BOLT-INFO: 20 Functions were reordered by LoopInversionPass
+BOLT-INFO: program-wide dynostats after all optimizations before SCTC and FOP:
+
+           458302257 : executed forward branches
+           194125711 : taken forward branches
+            59821264 : executed backward branches
+            48036511 : taken backward branches
+            88228803 : executed unconditional branches
+            64852692 : all function calls
+            43395444 : indirect calls
+                   1 : PLT calls
+          3700208789 : executed instructions
+          1023607485 : executed load instructions
+           434978303 : executed store instructions
+              961576 : taken jump table branches
+                   0 : taken unknown indirect branches
+           606352324 : total branches
+           330391025 : taken branches
+           275961299 : non-taken conditional branches
+           242162222 : taken conditional branches
+           518123521 : all conditional branches
+
+           412068611 : executed forward branches (-10.1%)
+            32631390 : taken forward branches (-83.2%)
+           106054910 : executed backward branches (+77.3%)
+            54430357 : taken backward branches (+13.3%)
+            23706376 : executed unconditional branches (-73.1%)
+            64852692 : all function calls (=)
+            43395444 : indirect calls (=)
+                   1 : PLT calls (=)
+          3574482440 : executed instructions (-3.4%)
+          1023607485 : executed load instructions (=)
+           434978303 : executed store instructions (=)
+              961576 : taken jump table branches (=)
+                   0 : taken unknown indirect branches (=)
+           541829897 : total branches (-10.6%)
+           110768123 : taken branches (-66.5%)
+           431061774 : non-taken conditional branches (+56.2%)
+            87061747 : taken conditional branches (-64.0%)
+           518123521 : all conditional branches (=)
+
+BOLT-INFO: SCTC: patched 17 tail calls (17 forward) tail calls (0 backward) from a total of 17 while removing 2 double jumps and removing 16 basic blocks totalling 80 bytes of code. CTCs total execution count is 4378631 and the number of times CTCs are taken is 12528
+BOLT-INFO: padding code to 0x800000 to accommodate hot text
+BOLT-INFO: patched build-id (flipped first and last bits)
+BOLT-INFO: setting __hot_start to 0x600000
+BOLT-INFO: setting __hot_end to 0x64063c
+== run optimized ==
+sqlite workload done
+optimized wall=0.48 user=0.43 sys=0.00 maxrss=47660KB
+== sizes ==
+-rwxr-xr-x 1 root root 6.5M Nov 16 19:01 /root/ccar/workloads/sqlite-clang-out/sqlite.opt
+-rwxr-xr-x 1 root root 6.9M Nov 16 19:01 /root/ccar/workloads/sqlite_clang_bolt

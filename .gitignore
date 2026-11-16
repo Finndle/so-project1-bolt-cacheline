@@ -1,0 +1,43 @@
+# 构建产物
+build/
+build-*/
+cmake-build-*/
+*.o
+*.a
+*.so
+*.dylib
+*.exe
+*.bolt
+*.fdata
+*.profraw
+*.profdata
+
+# profiling / 大文件
+perf.data
+perf.data.*
+*.data
+
+# 原始课程材料（保留在本地，不进入提交仓库）
+L7-Code Layout Optimization.pdf
+L7-Code Layout Optimization_页面_31.jpg
+
+# 编辑器/系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 临时文件
+*.log
+tmp/
+scratch/
+
+# 生成的微基准源/二进制
+bench/generated/
