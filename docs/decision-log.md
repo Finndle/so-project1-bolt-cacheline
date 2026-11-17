@@ -161,6 +161,105 @@
 - 证据：`docs/04-benchmarks.md` 第 2.4–2.5 节。
 - 复审：Gate 1
 
+## D-013 · Gate 1 对 A 不通过，暂停 CCAR pass
+
+- 日期：2026-11-17
+- 事实：
+  - 原始布局 conflict 比 spread 慢约 3.2×；
+  - BOLT-level 14 函数实验：packed max 9 lines/set，aligned4k max 14 lines/set；
+  - 15 次运行时中位数 0.18532s vs 0.18527s，差异 <0.1%；
+  - 说明 BOLT 输出后的 L1i set conflict 在该 CPU/负载上没有可测影响。
+- 决策：
+  - **暂停 CCAR pass 实现**；
+  - 不把原始微基准的 3.2× 当作项目收益；
+  - 在 11/22 前重新评估：切 B（热循环感知布局）或换 front-end-bound 负载。
+- 备选：
+  - B：`BinaryLoopInfo` + split/align 保护热循环；
+  - A'：找真正 front-end bound 的负载，但 WSL 无 PMU，验证成本高。
+- 证据：`docs/day-02-2026-11-17.md`、`docs/04-benchmarks.md` 第 3.5 节。
+- 复审：2026-11-18（与导师/师兄确认）
+
+## D-014 · B 的“热循环保持拆分”也不成立
+
+- 日期：2026-11-17
+- 原型：
+  - 新选项 `--split-preserve-hot-loops`；
+  - 初版保留所有热循环，精化版只保留 cold block ≤2 的循环；
+  - patch：`patch/0001-BOLT-loop-preserve-prototype.patch`。
+- 结果：
+  - 初版 hot code 162069→210532 bytes（+30%），中位数 0.51→0.50s，约 1–3%，不稳健；
+  - 精化版 hot code +1.1KB，中位数 0.500→0.525s，反而慢 5–6%；
+  - 结论：被拆散的冷 block 不是主要瓶颈。
+- 决策：
+  - **不写正式 LoopLayout pass**；
+  - A、B 都暂停；
+  - 11/22 前重新选题（C / 代码大小 / 换负载 / 导师讨论）。
+- 证据：`docs/05-b-feasibility.md`。
+- 复审：2026-11-18
+
+## D-015 · C 方案可行性也不足，停止布局微调
+
+- 日期：2026-11-17
+- 实验：
+  - 间接调用目标 64B 对齐 vs 4B 对齐：aligned 中位数 1.4394s，misaligned 1.3936s，**对齐慢 3.3%**；
+  - switch/jump-table 目标对齐：aligned 1.4228s vs 1.4425s，**仅快 1.4%**。
+- 结论：
+  - 没有 >3% 的稳定信号；
+  - 函数入口对齐可能因 code density 变差而负优化；
+  - **不写 C 的正式 pass**。
+- 当前局面：A/B/C 三个运行时方向均被实验否定。
+- 建议：
+  - 停止继续猜“布局微调”；
+  - 和导师确认后，转向代码大小方向（cold fragment 去重 / ENDBR64）或另选题目。
+- 证据：`docs/06-c-feasibility.md`。
+- 复审：2026-11-18
+
+## D-016 · D 方案不成立，四个方向全部暂停
+
+- 日期：2026-11-17
+- 实验：分析 SQLite(clang/gcc) BOLT 输出的 `.text.cold`：
+  - cold symbols 435/459，cold bytes 312801/350035；
+  - exact fragment duplicates = **0%**；
+  - normalized instructions = **0.01%**；
+  - 16B chunk duplicates = 0.6–1.4%；
+  - 64B chunk duplicates = **0%**。
+- 结论：
+  - cold fragment 几乎不重复；
+  - cross-function cold block 去重最多省 <1.5% cold 字节，binary size 收益远低于 1%；
+  - 实现复杂度远高于收益；
+  - **不写 D pass**。
+- 当前局面：A/B/C/D 全部证伪。
+- 建议：
+  - 停止随机猜题；
+  - 带负结果找导师/师兄定题；
+  - 不再选“只改布局/对齐”的题目，除非有 PMU + front-end bound 负载。
+- 证据：`docs/07-d-feasibility.md`、`results/raw/cold-dup-sqlite-*.txt`。
+- 复审：2026-11-18
+
+## D-017 · 新方向 E/F/G/H 快速试错后仍无低风险题目
+
+- 日期：2026-11-17
+- E 常量实参特化：SQLite 有 3477 个常量实参调用点，但源码级微基准没有收益，克隆/内联实现风险高；
+- F writable data 64B 对齐：BOLT 有 TODO，但本地 globals 无 relocation，`-reorder-data` 统计 0 events；合成 false-sharing 仅约 5%；
+- G 常量大小 memcpy：只有 17 个常量大小站点，无稳定收益；
+- H tail call 转换：SQLite 中 0 个 `call+ret` 候选。
+- 决策：**暂停继续猜题，先找导师/师兄定题**。
+- 证据：`docs/08-new-directions.md`。
+- 复审：2026-11-18
+
+## D-018 · 选择 F（writable data cache-line 对齐）继续
+
+- 日期：2026-11-17
+- 用户确认：2% 收益即可，选择 F。
+- 已实现：
+  - `--reorder-data-code-refs`：从热函数代码引用推导 data hotness；
+  - `--reorder-data-cache-line-align`：writable data 64B 对齐。
+- 原生 aligned vs adjacent：0.0857s vs 0.0896s（约 4.4%）。
+- BOLT 原型：能把 a/b 分开，但把 b 放进新的 `.data.hot` 页，TLB 开销抵消收益。
+- 决策：继续 F，下一步实现 in-place padding，避免拆 section。
+- 证据：`docs/09-f-prototype.md`、`patch/0001-BOLT-data-align-prototype.patch`。
+- 复审：2026-11-19
+
 ## 待决策
 
 | 编号 | 问题 | 截止 | 当前倾向 |
@@ -168,8 +267,12 @@
 | O-001 | Docker Desktop / WSL / 实验室 Linux，选哪条构建路径 | 2026-11-17 | **WSL 开发 + Docker 交付**（已定） |
 | O-002 | 真实负载选哪两个 | 2026-11-19 | SQLite + clang 编译固定语料 |
 | O-003 | 是否做函数前 padding | Gate 2 | 先不做，重排优先 |
-| O-004 | A 查新是否通过 | Gate 1（11/22） | 查新通过；原始微基准有强信号；**待 BOLT-level 实验** |
-| O-005 | 是否把 CCAR 集成进 cdsort | Gate 2 | 先独立 pass，便于消融 |
+| O-004 | A 是否继续 | Gate 1（11/22） | 暂停（D-013） |
+| O-005 | 是否把 CCAR 集成进 cdsort | Gate 2 | 暂停 |
 | O-006 | 是否建 Release BOLT | 第一次真实负载前 | 已决定不建，用 Debug（D-011） |
 | O-007 | 是否找实验室 Linux 补 PMU | 第 1 周内 | 可选，不阻塞 |
-| O-008 | CCAR 的 padding 用 `--pad-funcs-before` 还是新 pass | Gate 1 | 先用现有选项做实验，再决定 pass 形态 |
+| O-008 | CCAR 的 padding 用 `--pad-funcs-before` 还是新 pass | Gate 1 | 暂停 |
+| O-009 | B 是否继续 | 2026-11-18 | **不继续（D-014）** |
+| O-010 | C 是否继续 | 2026-11-18 | **不继续（D-015）** |
+| O-011 | D 是否继续 | 2026-11-18 | **不继续（D-016）** |
+| O-012 | 最终题目 | 2026-11-20 | **F：writable data cache-line 对齐**（D-018） |

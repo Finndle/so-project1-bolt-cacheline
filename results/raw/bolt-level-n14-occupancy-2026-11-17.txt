@@ -1,0 +1,12 @@
+binary=packed
+functions=14 hot_bytes=1950 line=64 sets=64
+occupied_sets=64
+max_lines_per_set=9
+avg_lines_per_set=6.78
+per_set=7,8,9,9,9,8,8,7,6,6,6,6,6,6,6,5,6,6,6,6,6,7,7,7,7,7,8,8,7,7,7,7,6,5,5,5,5,5,6,6,7,8,8,8,8,8,8,7,8,7,7,8,7,7,7,7,7,6,6,6,6,7,6,6
+binary=aligned4k
+functions=14 hot_bytes=1950 line=64 sets=64
+occupied_sets=31
+max_lines_per_set=14
+avg_lines_per_set=6.78
+per_set=14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0

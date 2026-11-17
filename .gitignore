@@ -41,3 +41,7 @@ scratch/
 
 # 生成的微基准源/二进制
 bench/generated/
+
+# 课程原始材料
+L*.pdf
+L*_页面_*.jpg

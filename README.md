@@ -1,13 +1,13 @@
-# BOLT L1i 冲突感知热函数布局（CCAR）
+# BOLT writable data cache-line 对齐（F）
 
-> 课程项目工作区。当前状态：**Day 1 环境与查新已完成，选题尚未最终冻结**。
-> 最终题目必须在第 1 周 Gate 1 通过“微基准 + 真实负载 baseline”后确认。
+> 课程项目工作区。当前题目：**F — 基于代码引用热度的 writable data cache-line 对齐**。
+> 状态：原型可工作；BOLT 输出仍受 section 拆分/TLB 影响，正在做 in-place padding。
 
 ## 1. 项目一句话
 
-在 LLVM BOLT 现有 `cdsort` 的调用图/页局部性排序之上，增加一个 **L1i set conflict（指令缓存组冲突）代价模型**，只对热函数做受约束的二次重排；只有预测冲突显著下降时才应用新顺序，否则保持原布局。
+在 LLVM BOLT 的 `ReorderData` 上增加 **代码引用热度分析 + writable data 的 64B cache-line 对齐**：把热函数频繁访问的 writable globals 分开到不同 cache line，减少 false sharing 和 cache-line 争用。
 
-工作名：**CCAR = Cache-Conflict-Aware Refinement**。
+工作名：**F = Cache-line-aligned Writable Data Layout**。
 
 ## 2. 截止时间
 
@@ -96,7 +96,13 @@ bash scripts/wsl-probe.sh
 - [构建日志](docs/build-log.md)
 - [Day 0 完成记录](docs/day-00-2026-11-16.md)
 - [Day 1 完成记录](docs/day-01-2026-11-16.md)
+- [Day 2 完成记录](docs/day-02-2026-11-17.md)
 - [基准负载设计](docs/04-benchmarks.md)
+- [B 方案可行性](docs/05-b-feasibility.md)
+- [C 方案可行性](docs/06-c-feasibility.md)
+- [D 方案可行性](docs/07-d-feasibility.md)
+- [新方向 E–H](docs/08-new-directions.md)
+- [F 原型](docs/09-f-prototype.md)
 
 ## 7. 当前下一步
 

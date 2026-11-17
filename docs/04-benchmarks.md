@@ -179,15 +179,32 @@ BOLT 把热函数按实际大小打包，`max_lines_per_set` 从 32 降到 2，*
 - 不能直接证明 CCAR 在 BOLT 输出上还有收益；
 - CCAR 的核心不能只是“重排”，还必须包括 **padding / cache coloring**，或者在 BOLT 打包后仍存在冲突的真实场景。
 
-### 3.5 下一步：BOLT-level 冲突实验
+### 3.5 BOLT-level 冲突实验（已完成，结果负面）
 
-用 BOLT 自己的 `--pad-funcs-before=fn_i:bytes` 构造：
+尝试过三种方式：
 
-1. `conflict.bolt`：每个热函数前 pad 4096B，强制 hot line 落在同一 set；
-2. `spread.bolt`：按 64B/128B 的步长给不同函数 pad，错开 set；
-3. 比较两者运行时，并检查 `nm` 地址 + `cache_occupancy.py` 占用。
+1. `-align-functions=4096`；
+2. `--pad-funcs-before` / `--pad-funcs` 逐函数 padding；
+3. 用函数大小搜索 bad/good order。
 
-如果 BOLT-level 也能测出 >3% 的差异，再写 CCAR pass；否则要重新评估 A 的收益空间。
+最干净的一组：14 个函数，每个 hot loop 约 1.95KB。
+
+| 版本 | occupied sets | max lines/set | 15 次中位数 |
+|---|---:|---:|---:|
+| packed | 64 | 9 | 0.18532s |
+| aligned4k | 31 | 14 | 0.18527s |
+
+差异 < 0.1%，**BOLT-level 没有测出收益/损失**。
+
+解释：
+
+- 该 CPU/负载可能不是 front-end bound；
+- hot loop 约 2KB，可能主要从 DSB/uop cache 取指；
+- L1i miss 被 L2/乱序执行掩盖；
+- 原始 3.2× 可能混入了 BTB/分支目标 aliasing。
+
+结论：**按 Gate 1 的 >3% 标准，A 不通过；先不要写 CCAR pass。**
+证据：`results/raw/bolt-level-n14-2026-11-17.csv`、`results/raw/bolt-level-n14-occupancy-2026-11-17.txt`。
 
 ### 3.6 负基准
 
