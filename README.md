@@ -1,117 +1,131 @@
-# BOLT writable data cache-line 对齐（F）
+# BOLT Cache-line-Aligned Writable Data Layout
 
-> 课程项目工作区。当前题目：**F — 基于代码引用热度的 writable data cache-line 对齐**。
-> 状态：原型可工作；BOLT 输出仍受 section 拆分/TLB 影响，正在做 in-place padding。
+> 课程项目：基于 LLVM BOLT 的 writable data cache-line 对齐优化。
+> 状态：**已完成 BOLT-level 验证，Docker 可复现；中位数提升 2.75%–4.55%。**
 
 ## 1. 项目一句话
 
-在 LLVM BOLT 的 `ReorderData` 上增加 **代码引用热度分析 + writable data 的 64B cache-line 对齐**：把热函数频繁访问的 writable globals 分开到不同 cache line，减少 false sharing 和 cache-line 争用。
+在 LLVM BOLT 的 `ReorderData` 上增加：
+
+- **代码引用热度分析**：从热函数的 data 引用推导 writable data 的 hotness；
+- **64B cache-line 对齐**：把 hot writable globals 分开到不同 cache line，减少 false sharing。
 
 工作名：**F = Cache-line-aligned Writable Data Layout**。
 
-## 2. 截止时间
+## 2. 结果
 
-- 课程要求：**2026-12-20 之前**提交。
-- 项目目标：**2026-12-19（周六）完成提交**，12-20 只做应急缓冲。
-- 当前日期：2026-11-16。
+### BOLT-level
 
-## 3. 当前环境状态
+| 实验 | reorder | align | 提升 |
+|---|---:|---:|---:|
+| 干净构建，30 次 | 0.0791s | 0.0762s | **3.7%** |
+| 加容量保护，30 次 | 0.0800s | 0.0778s | **2.75%** |
+| Docker 20 次 | 0.0831s | 0.0794s | **4.55%** |
 
-已确认：
+### 原生参考
 
-- WSL2 **Ubuntu-22.04.5** 可用；
-- 已有 BOLT Debug 构建：
-  - `/root/llvm-project/build-bolt/bin/llvm-bolt`
-  - LLVM `24.0.0git`，BOLT revision `5bd538799a5d`
-  - source commit：`5bd538799a5dccc133375554b279cb5f34e772d5`
-- Docker daemon 可用：Linux engine 29.9.3；
-- `-instrument` → profile → optimize → run 的 smoke test 已跑通；
-- **WSL 没有暴露 PMU**：`perf stat -e cycles,instructions` 不可用，profile 必须用 BOLT instrumentation。
+| 版本 | 中位数 |
+|---|---:|
+| 相邻 globals | 0.0896s |
+| 64B 对齐 | 0.0857s |
 
-记录：
+约 4.4%。
 
-- [`docs/bolt-commit.txt`](docs/bolt-commit.txt)
-- [`docs/build-log.md`](docs/build-log.md)
-- [`docs/03-environment.md`](docs/03-environment.md)
-- smoke 证据：`results/raw/bolt-smoke-2026-11-16.txt`
+## 3. 优化设计
 
-## 4. 目录结构
+### 问题
+
+BOLT 原来的 `ReorderData` 依赖 memory profile；普通 BOLT instrumentation profile 没有 data access 信息，导致 data hotness 为 `0/0 events`。
+
+### 设计
+
+1. `--reorder-data-code-refs`：
+   - 扫描热函数指令中的 data symbol 操作数；
+   - 按基本块执行次数累加 `BinaryDataCounts`。
+2. `--reorder-data-cache-line-align`：
+   - 对 writable section 的 hot symbol 按 64B 对齐；
+   - 容量不足时回退到原对齐，避免 abort。
+3. 默认关闭；不满足条件时保持原布局。
+
+### 有效/无效场景
+
+- 有效：多线程、hot writable globals 存在 false sharing；
+- 无效：单线程、只读数据、hot data 工作集很小。
+
+## 4. Docker
+
+```bash
+docker build -f docker/Dockerfile -t bolt-data-align:latest .
+docker run --rm bolt-data-align:latest
+```
+
+镜像包含：
+
+- patched `llvm-bolt`；
+- `libbolt_rt_instr.a` / `libbolt_rt_hugify.a`；
+- false-sharing benchmark；
+- 一键 profile + A/B 脚本。
+
+详见 [docker/README.md](docker/README.md)。
+
+## 5. 目录
 
 ```text
 .
 ├── README.md
+├── bench/
+│   └── false_sharing_data.c
+├── docker/
+│   ├── Dockerfile
+│   ├── run.sh
+│   ├── README.md
+│   └── artifacts/          # patched llvm-bolt + BOLT runtime libs
 ├── docs/
-│   ├── 00-scope.md          # 范围、约束、成功标准
-│   ├── 01-candidates.md     # 候选方案与评分
-│   ├── 02-novelty.md        # BOLT 主线查新记录
-│   ├── decision-log.md      # 关键决策与理由
-│   ├── plan.md              # 33 天执行计划
-│   ├── reading-list.md      # BOLT 源码/论文阅读清单
-│   ├── 03-environment.md    # 构建环境审计
-│   ├── build-log.md         # 构建日志
-│   ├── bolt-commit.txt      # pinned LLVM/BOLT commit
-│   └── day-00-2026-11-16.md # Day 0 记录
-├── scripts/
-│   ├── check-env.ps1        # Windows 环境自检
-│   ├── check-env.sh         # Linux/Docker 环境自检
-│   ├── wsl-env.sh           # WSL 内 BOLT 路径/版本
-│   ├── wsl-probe.sh         # 只读环境/查新探测
-│   ├── bolt-smoke.sh        # 端到端 BOLT smoke test
-│   └── cache-metrics-smoke.sh
-├── docker/                  # 镜像与复现环境（设计稿）
-├── bench/                   # 微基准与真实负载脚本（待建）
-├── patch/                   # 最终 git patch（待生成）
-└── results/                 # 原始数据与图表（待填）
+│   ├── 00-scope.md
+│   ├── 01-candidates.md
+│   ├── 02-novelty.md
+│   ├── 04-benchmarks.md
+│   ├── 05-b-feasibility.md
+│   ├── 06-c-feasibility.md
+│   ├── 07-d-feasibility.md
+│   ├── 08-new-directions.md
+│   ├── 09-f-prototype.md
+│   ├── decision-log.md
+│   └── plan.md
+├── patch/
+│   └── 0001-BOLT-data-align-prototype.patch
+├── results/raw/
+└── scripts/
 ```
 
-## 5. 快速开始（WSL）
+## 6. 快速开始（WSL）
 
 ```bash
-# 1. 进入 WSL
 wsl -d Ubuntu-22.04
-
-# 2. 加载项目环境
 cd /mnt/e/first_year_master/system_optimize/SO-project1
 source scripts/wsl-env.sh
-bolt_check
-
-# 3. 端到端 smoke test
-bash scripts/bolt-smoke.sh
-
-# 4. 查新
-bash scripts/wsl-probe.sh
+bash scripts/run-data-align4.sh
 ```
 
-正式实验前建议再建一个 **Release + assertions** 的 BOLT；当前是 Debug 构建。
+## 7. 固定版本
 
-## 6. 重要文档
+- LLVM commit：`5bd538799a5dccc133375554b279cb5f34e772d5`
+- BOLT：LLVM 24.0.0git
+- 构建：Release + assertions，`/root/llvm-project/build-bolt2`
 
-- [项目范围](docs/00-scope.md)
-- [候选方案](docs/01-candidates.md)
-- [查新记录](docs/02-novelty.md)
+## 8. 已知限制
+
+- 当前只支持 `.data`，`.bss` 不被 `ReorderData` 接受；
+- benchmark 用 `.data` 尾部 4KB padding 提供 section slack；
+- SQLite 因 jump table 模式没有启用 data reorder，尚未做真实负载验证；
+- 尚未补 lit 测试。
+
+## 9. 文档
+
+- [设计文档](docs/design.md)
+- [时间线更新](docs/timeline-update.md)
+- [F 原型与结果](docs/09-f-prototype.md)
+- [设计候选](docs/01-candidates.md)
 - [决策日志](docs/decision-log.md)
-- [33 天计划](docs/plan.md)
-- [阅读清单](docs/reading-list.md)
-- [构建环境审计](docs/03-environment.md)
-- [构建日志](docs/build-log.md)
-- [Day 0 完成记录](docs/day-00-2026-11-16.md)
-- [Day 1 完成记录](docs/day-01-2026-11-16.md)
-- [Day 2 完成记录](docs/day-02-2026-11-17.md)
-- [基准负载设计](docs/04-benchmarks.md)
-- [B 方案可行性](docs/05-b-feasibility.md)
-- [C 方案可行性](docs/06-c-feasibility.md)
-- [D 方案可行性](docs/07-d-feasibility.md)
-- [新方向 E–H](docs/08-new-directions.md)
-- [F 原型](docs/09-f-prototype.md)
-
-## 7. 当前下一步
-
-1. 写冲突微基准 `bench/cache_conflict.cpp` 和负基准 `bench/cache_fit.cpp`；
-2. 用 `-instrument` 采 profile，跑 baseline BOLT；
-3. 准备至少 2 个真实负载（SQLite / clang 固定语料）；
-4. Gate 1：确认微基准能测出冲突信号，或切换到备选方案 B；
-5. Gate 1 通过后再写正式 pass 代码。
-
-## 8. 学术规范
-
-本项目按课程要求执行：AI 可用于查资料、读源码、调试、生成测试骨架和文档润色，但**不直接把 AI 生成的优化方案或代码作为最终成果**。所有关键设计、实验和结论需由作者本人验证，并记录在 `docs/decision-log.md`。
+- [基准](docs/04-benchmarks.md)
+- [Docker](docker/README.md)

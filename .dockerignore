@@ -1,0 +1,10 @@
+﻿*
+!docker/
+!docker/Dockerfile
+!docker/run.sh
+!docker/artifacts/
+!docker/artifacts/llvm-bolt
+!bench/
+!bench/false_sharing_data.c
+!docker/artifacts/libbolt_rt_instr.a
+!docker/artifacts/libbolt_rt_hugify.a

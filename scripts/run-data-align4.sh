@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 DIR=/mnt/e/first_year_master/system_optimize/SO-project1/bench/generated/false-sharing-data
-BOLT=/root/llvm-project/build-bolt/bin/llvm-bolt
+BOLT=/root/llvm-project/build-bolt2/bin/llvm-bolt
 cd "$DIR"
 
 rm -f /tmp/prof.fdata

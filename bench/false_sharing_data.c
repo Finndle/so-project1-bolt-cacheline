@@ -19,6 +19,7 @@
 volatile uint64_t a ALIGN = 1;
 volatile uint64_t b ALIGN = 2;
 volatile uint64_t c = 3;
+volatile char padding[4096] = {1};
 volatile int start_flag = 0;
 
 static double now_sec(void) {

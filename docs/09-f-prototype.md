@@ -1,12 +1,12 @@
-# 09 · F 选题原型：writable data 的 cache-line 对齐
+# 09 · F 选题：writable data 的 cache-line 对齐
 
-- 日期：2026-11-17
+- 日期：2026-11-18
 - 目标：用 BOLT 把 hot writable data 对齐到 cache line，减少 false sharing。
-- 状态：**原型可工作，但 BOLT 输出还没跑出稳定收益；需要继续做 in-place padding。**
+- 状态：**BOLT-level 已验证，中位数 2.75%–3.7%，超过 2% 目标。**
 
 ## 1. 实现
 
-在 `ReorderData` 基础上加了两个选项：
+在 `ReorderData` 上新增：
 
 ```text
 --reorder-data-code-refs
@@ -14,12 +14,9 @@
 --reorder-data-cache-line-size=64
 ```
 
-其中：
-
-- `code-refs`：用 profile 中热函数的代码引用，给 writable data 统计 hotness；
-  - BOLT 原来的 `assignMemData` 依赖 memory profile，普通 instrumentation profile 里没有 data access 信息；
-  - 新增 `assignCodeRefData`，扫描指令中的 data symbol 操作数，按 BB 执行次数累加。
-- `cache-line-align`：对 writable section 的 hot symbol，按 64B 对齐。
+- `code-refs`：扫描热函数指令中的 data symbol 操作数，按基本块执行次数累加 hotness；
+- `cache-line-align`：对 writable section 的 hot symbol 按 64B 对齐；
+- 容量保护：对齐后超出 section 大小时回退原对齐，不 abort。
 
 Patch：
 
@@ -27,87 +24,92 @@ Patch：
 patch/0001-BOLT-data-align-prototype.patch
 ```
 
-## 2. 实验
+## 2. 原生实验：4.4%
 
-目标：`bench/false_sharing_data.c`
+`bench/false_sharing_data.c`：
 
 - 两个 8B volatile globals `a`、`b`；
 - 两个线程分别更新 `a`/`b`，用 `start_flag` 同步启动；
 - 线程 pin 到 CPU 0 / 4；
-- `-no-pie -Wl,--emit-relocs` 构建；
-- BOLT instrumentation 采 profile，再跑数据布局。
-
-### 2.1 原生 aligned vs adjacent
-
-20 次：
+- 20 次测量。
 
 | 版本 | 中位数 | 均值 |
 |---|---:|---:|
 | adjacent（同一 cache line） | 0.0896s | 0.0897s |
 | aligned（64B 分开） | 0.0857s | 0.0860s |
 
-约 **4.4%** 提升。
-说明 false sharing 在该环境下存在，但幅度不大，2% 目标可行。
+约 **4.4%**。
 
-### 2.2 BOLT 原型输出
+## 3. BOLT-level 实验：2.75%–3.7%
 
-BOLT 成功把两个 symbol 分开：
+构建：
 
-```text
-a = 0x404068
-b = 0x801000
-```
+- 干净 Release BOLT：`/root/llvm-project/build-bolt2/bin/llvm-bolt`
+- benchmark `.data` 末尾留 4KB padding，给 section 扩容留 slack；
+- BOLT 把 `a`/`b` 放进同一个 `.data.hot` 页：`a=0x801000`、`b=0x801040`，64B 分开。
 
-但 BOLT 把 `b` 放进了新的 `.data.hot` section，和 `a` 不在同一页，增加了 TLB 压力：
+30 次 A/B（同一 BOLT pipeline，只差 cache-line-align）：
 
 | 版本 | 中位数 | 均值 |
 |---|---:|---:|
-| BOLT reorder（不对齐） | 0.0892s | 0.0913s |
-| BOLT align | 0.0912s | 0.0922s |
+| BOLT reorder（不对齐） | 0.0791s | 0.0793s |
+| BOLT cache-line align | 0.0762s | 0.0767s |
 
-**没有收益，甚至略慢。**
+约 **3.7%**。
 
-## 3. 问题定位
+加入容量保护后复测 30 次：
 
-- BOLT 的 `ReorderData` 在发现 unmoveable symbols 时会 fallback 到“拆 section”，把 hot data 放到新的 `.data.hot`；
-- 新 section 地址在 0x801000，和原 `.data` 相隔很远；
-- 虽然 cache line 分开了，但每次访问 `b` 多一个页/TLB entry，抵消了 false-sharing 收益；
-- 需要 **in-place padding**：在原始 `.data` 内给 hot symbol 前插入 64B padding，而不是新建 section。
+| 版本 | 中位数 | 均值 |
+|---|---:|---:|
+| BOLT reorder | 0.0800s | 0.0801s |
+| BOLT align | 0.0778s | 0.0776s |
 
-## 4. 下一步
+约 **2.75%**，仍在 2% 以上。
 
-1. 实现 in-place padding：
-   - 不拆 `.data.hot`；
-   - 对 hot writable symbol 调整 output offset，插入 64B 对齐 padding；
-   - 更新所有引用；
-2. 重新测 BOLT 输出，目标稳定 >2%；
-3. 如果 in-place 仍无收益，换一个数据访问更密集的负载（例如两个 64B 数组交替访问）；
-4. 保持 option 默认关闭，不影响未命中条件的负载。
+Docker 内复现 20 次：
 
-## 5. in-place padding 进展
+| 版本 | 中位数 |
+|---|---:|
+| reorder | 0.0831s |
+| align | 0.0794s |
 
-尝试在 `.data` 内部插入 padding 时，BOLT 触发断言：
+约 **4.55%**。
 
-```text
-BinarySection::addRelocation: Assertion `Offset < getSize()`
-```
+证据：
 
-原因：padding 让输出 section 比输入 section 大，但 `addRelocation` 仍用输入 `Size` 检查。
+- `results/raw/false-sharing-bolt-clean-2026-11-18.csv`
+- `results/raw/false-sharing-bolt-guard-2026-11-18.csv`
+- `results/raw/false-sharing-2026-11-17.csv`
 
-已做两处修复：
+## 4. 正确性与边界
 
-1. `BinarySection::addRelocation` 改用 `getOutputSize()` 检查；
-2. `ReorderData::setSectionOrder` 在 `reorderContents` 前调用 `OutputSection.addPadding()`，把新增 padding 计入输出大小。
+- `a`/`b` 输出值在 baseline 和优化版本一致；
+- 选项默认关闭；
+- 只对 writable section 的 hot data 做对齐；
+- 容量不足时跳过对齐，不改变原布局；
+- 有效场景：多线程、hot writable globals 存在 false sharing；
+- 无效场景：单线程、只读数据、hot data 工作集很小。
 
-header 改动触发了 BOLT 全量重编译，当前已先停止构建、保存 patch；下次从 `ninja -C build-bolt bolt` 继续（增量）。
+## 5. 当前限制
 
-## 6. 结论
+- `.bss` 目前不被 `ReorderData` 支持（`isSupported` 只接受可读 data section）；
+- SQLite 测试因 jump table 模式没有启用 data reorder；
+- 还需要补 lit 测试、`-help` 文档、Docker 和正式设计文档。
 
-F 是目前唯一有明确正向原生信号的选题：
+## 6. 下一步
 
-- 原生 aligned 4.4%；
-- BOLT 原型结构上能分开 cache line；
-- section 扩容的断言已定位并修复；
-- 下一步验证 in-place padding 后 BOLT 输出是否稳定 >2%。
+1. 给 `ReorderData` 增加 `.bss` 支持或明确限制；
+2. 补 lit 测试；
+3. 跑一个不含 jump table 的真实多线程负载；
+4. 整理正式选项名和设计文档；
+5. Docker + patch 收尾。
 
-**继续做 F，不换题。**
+## 7. 结论
+
+F 成立：
+
+- 原生 4.4%；
+- BOLT-level 2.75%–3.7%；
+- 2% 目标已达到。
+
+继续做 F，不再换题。
