@@ -94,6 +94,8 @@ docker run --rm bolt-data-align:latest
 │   └── plan.md
 ├── patch/
 │   └── 0001-BOLT-data-align-prototype.patch
+├── tests/
+│   └── reorder-data-cache-line-align.c
 ├── results/raw/
 └── scripts/
 ```
@@ -124,6 +126,8 @@ bash scripts/run-data-align4.sh
 
 - [设计文档](docs/design.md)
 - [时间线更新](docs/timeline-update.md)
+- [提交检查清单](docs/submission-checklist.md)
+- [Phase 1 冻结记录](docs/phase1-freeze.md)
 - [F 原型与结果](docs/09-f-prototype.md)
 - [设计候选](docs/01-candidates.md)
 - [决策日志](docs/decision-log.md)

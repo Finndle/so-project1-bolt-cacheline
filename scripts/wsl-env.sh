@@ -3,7 +3,7 @@
 # Pins the local BOLT build used for the course project.
 
 export LLVM_SRC="${LLVM_SRC:-/root/llvm-project}"
-export BOLT_BUILD="${BOLT_BUILD:-$LLVM_SRC/build-bolt}"
+export BOLT_BUILD="${BOLT_BUILD:-$LLVM_SRC/build-bolt2}"
 export BOLT="${BOLT:-$BOLT_BUILD/bin/llvm-bolt}"
 export PERF2BOLT="${PERF2BOLT:-$BOLT_BUILD/bin/perf2bolt}"
 

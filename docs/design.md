@@ -190,5 +190,5 @@ bash scripts/run-data-align4.sh
 - 支持 `.bss`；
 - 不依赖 section slack 的 in-place 扩容；
 - 真实多线程负载验证；
-- 增加 lit 测试；
+- lit 测试已加入 	ests/reorder-data-cache-line-align.c；
 - 探索 cache-line 颜色（不止 64B 对齐）。

@@ -99,3 +99,36 @@ index a9fb80e64568..e076b1178dc3 100644
  
    std::vector<BinarySection *> Sections;
  
+diff --git a/bolt/test/Inputs/reorder-data-cache-line-align.fdata b/bolt/test/Inputs/reorder-data-cache-line-align.fdata
+new file mode 100644
+index 000000000000..3b514a0aff2f
+--- /dev/null
++++ b/bolt/test/Inputs/reorder-data-cache-line-align.fdata
+@@ -0,0 +1,2 @@
++4 _start 0 4 hot1 0 100
++4 _start 0 4 hot2 0 100
+diff --git a/bolt/test/reorder-data-cache-line-align.c b/bolt/test/reorder-data-cache-line-align.c
+new file mode 100644
+index 000000000000..a96695fdb382
+--- /dev/null
++++ b/bolt/test/reorder-data-cache-line-align.c
+@@ -0,0 +1,19 @@
++// RUN: %clang %cflags -fPIC -pie -O3 -nostdlib -Wl,-q %s -o %t.exe
++// RUN: llvm-bolt %t.exe -o %t.bolt -reorder-data=.data \
++// RUN:   -data %S/Inputs/reorder-data-cache-line-align.fdata \
++// RUN:   -reorder-data-cache-line-align
++// RUN: llvm-readelf -sW %t.bolt | FileCheck %s
++// CHECK: {{0*401000}} {{.*}} hot1
++// CHECK: {{0*401040}} {{.*}} hot2
++
++volatile int cold1 = 1;
++volatile int hot1 = 2;
++volatile int hot2 = 3;
++volatile char pad[4096] = {1};
++
++void _start(void) {
++  hot1++;
++  hot2++;
++  for (;;) {
++  }
++}
