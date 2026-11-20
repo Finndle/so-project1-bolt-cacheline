@@ -156,7 +156,25 @@ Offset = AlignedOffset;
 
 约 2.75%。
 
-### 6.3 Docker
+### 6.3 Phase 2 矩阵
+
+30 次交错测量：
+
+| 版本 | 中位数 |
+|---|---:|
+| base | 0.08972s |
+| reorder | 0.08999s |
+| align | 0.08634s |
+| alignonly | 0.09021s |
+
+- `reorder` vs `base`：约 -0.3%，无收益；
+- `align` vs `reorder`：约 4.06%；
+- `align` vs `base`：约 3.77%；
+- `alignonly` vs `base`：约 -0.55%，噪声，无效果。
+
+`align` vs `reorder` 的 bootstrap 95% CI：`4.00% [2.93%, 5.17%]`。
+
+### 6.4 Docker
 
 ```text
 median reorder=0.083136s align=0.079356s gain=4.55%
