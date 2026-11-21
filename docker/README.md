@@ -17,6 +17,12 @@ docker build -f docker/Dockerfile -t bolt-data-align:latest .
 
 镜像大小约 **482MB**。
 
+默认使用 mirrors.aliyun.com 加速 apt；如在其它网络环境，可覆盖：
+
+`ash
+docker build --build-arg APT_MIRROR=archive.ubuntu.com -f docker/Dockerfile -t bolt-data-align:latest .
+`
+
 ## 3. 运行
 
 ```bash
@@ -35,6 +41,12 @@ docker run --rm bolt-data-align:latest
 
 ```text
 median reorder=0.083136s align=0.079356s gain=4.55%
+```
+
+从干净 `git clone` 构建的 clean-room 镜像（`bolt-data-align:cleanroom`，462MB）：
+
+```text
+median reorder=0.080251s align=0.076867s gain=4.22%
 ```
 
 完整输出：

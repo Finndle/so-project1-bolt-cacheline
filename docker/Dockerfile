@@ -2,7 +2,13 @@ FROM ubuntu:22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Allow slower/blocked archive.ubuntu.com to be replaced at build time:
+#   docker build --build-arg APT_MIRROR=archive.ubuntu.com ...
+ARG APT_MIRROR=mirrors.aliyun.com
+
+RUN sed -i "s|archive.ubuntu.com|${APT_MIRROR}|g; s|security.ubuntu.com|${APT_MIRROR}|g" \
+      /etc/apt/sources.list \
+ && apt-get update && apt-get install -y --no-install-recommends \
     gcc libc6-dev binutils python3 time \
     zlib1g libzstd1 liblzma5 libstdc++6 \
  && rm -rf /var/lib/apt/lists/*

@@ -1,4 +1,4 @@
-# Phase 2 实验矩阵（2026-11-19）
+# Phase 2 实验矩阵（2026-11-19 / 2026-11-21）
 
 ## 1. 目的
 
@@ -40,10 +40,10 @@
 
 相对变化：
 
-- `reorder` vs `base`：约 **-0.3%**，无收益；
-- `align` vs `reorder`：约 **4.06%**；
-- `align` vs `base`：约 **3.77%**；
-- `alignonly` vs `base`：约 **-0.55%**，噪声，无效果。
+- `reorder` vs `base`：约 -0.3%，无收益；
+- `align` vs `reorder`：约 4.06%；
+- `align` vs `base`：约 3.77%；
+- `alignonly` vs `base`：约 -0.55%，噪声，无效果。
 
 `align` vs `reorder` 的 bootstrap 95% CI（中位数提升）：
 
@@ -64,3 +64,16 @@
 - `results/raw/false-sharing-matrix-2026-11-19.csv`
 - `results/raw/false-sharing-bolt-50-2026-11-19.csv`
 - `results/raw/false-sharing-bolt-guard-2026-11-18.csv`
+
+## 7. Clean-room Docker
+
+已完成（2026-11-21）：
+
+- 从本地仓库 `git clone` 出干净目录；
+- 使用 `mirrors.aliyun.com` 加速 apt 后，`docker build` 成功；
+- clean-room 镜像：`bolt-data-align:cleanroom`，ID `e9fe25ab3362`，462MB；
+- 20 次 A/B：`median reorder=0.080251s align=0.076867s gain=4.22%`；
+- 数据布局：`a=0x801000, b=0x801010`（reorder）/`b=0x801040`（align）；
+- 功能输出一致。
+
+证据：`results/raw/docker-f-cleanroom-2026-11-21.txt`
