@@ -180,6 +180,14 @@ Offset = AlignedOffset;
 median reorder=0.083136s align=0.079356s gain=4.55%
 ```
 
+clean-room（干净 `git clone` + `APT_MIRROR=mirrors.aliyun.com`）：
+
+```text
+median reorder=0.080251s align=0.076867s gain=4.22%
+```
+
+镜像：`bolt-data-align:cleanroom`（`e9fe25ab3362`，462MB）。
+
 ## 7. 局限性
 
 - 当前只支持 `.data`；`.bss` 不被 `ReorderData` 接受；

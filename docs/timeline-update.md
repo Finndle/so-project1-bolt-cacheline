@@ -41,7 +41,7 @@
 - Docker clean-room 重建；
 - `ninja check-bolt`（如果时间允许补 lit）。
 
-### Phase 3：代码与文档（11/30–12/06）
+### Phase 3：代码与文档（11/30–12/06，11/22 提前建立 v1.0-rc1）
 
 - patch 清理：只保留 ReorderData 改动，去掉实验脚本；
 - 设计文档补实验表格、失败案例、局限性；

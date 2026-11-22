@@ -22,6 +22,7 @@
 | 加容量保护，30 次 | 0.0800s | 0.0778s | **2.75%** |
 | Docker 20 次 | 0.0831s | 0.0794s | **4.55%** |
 | Phase 2 矩阵 30 次 | 0.0900s | 0.0863s | **4.00%**（CI 2.93–5.17） |
+| clean-room Docker 20 次 | 0.0803s | 0.0769s | **4.22%** |
 
 ### 原生参考
 
@@ -129,6 +130,7 @@ bash scripts/run-data-align4.sh
 - [时间线更新](docs/timeline-update.md)
 - [提交检查清单](docs/submission-checklist.md)
 - [Phase 1 冻结记录](docs/phase1-freeze.md)
+- [v1.0-rc1 Release Notes](docs/release-notes-v1.0-rc1.md)
 - [F 原型与结果](docs/09-f-prototype.md)
 - [设计候选](docs/01-candidates.md)
 - [决策日志](docs/decision-log.md)

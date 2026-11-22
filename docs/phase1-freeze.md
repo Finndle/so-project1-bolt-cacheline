@@ -16,8 +16,8 @@
 |---|---|
 | BOLT binary SHA256 | `a8f58321efcd1761e52599f5753f9778aab56948d2345835acb46b5b78cc986d` |
 | patch SHA256 | `af2c64844dd0ccc96ad97eb54ad11eb79f7a737625aea0eca98a650f4e2abd5b` |
-| Docker image ID | `35323e3e3941` |
-| Docker image size | 482MB |
+| Docker image ID | `35323e3e3941`（直接构建）；clean-room `e9fe25ab3362` |
+| Docker image size | 482MB；clean-room 462MB |
 | LLVM/BOLT commit | `5bd538799a5dccc133375554b279cb5f34e772d5` |
 
 ## 3. 已验证项
@@ -56,6 +56,8 @@
    - 更新本文件。
 
 ## 6. 后续阶段
+
+- 2026-11-22：创建 `v1.0-rc1` tag；
 
 - Phase 2（11/23–11/29）：正式实验矩阵；
 - Phase 3（11/30–12/06）：代码/文档定稿；
