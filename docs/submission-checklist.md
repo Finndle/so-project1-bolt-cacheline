@@ -25,7 +25,8 @@
 - [x] 镜像内含 `llvm-bolt` 与 BOLT runtime libs；
 - [x] 功能输出一致；
 - [x] 20 次 A/B 输出；
-- [x] 从干净 clone 重新 build 一次（clean-room，2026-11-21，Alibaba apt mirror）；
+- [x] 从本地干净 clone 重新 build（2026-11-21，Alibaba apt mirror）；
+- [x] 从 GitHub 远端 clone 重新 build（2026-11-23，`bolt-data-align:remote-clean`，4.05%）；
 - [ ] 记录镜像 digest。
 
 ## 文档检查

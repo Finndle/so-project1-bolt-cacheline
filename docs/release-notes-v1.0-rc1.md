@@ -67,7 +67,7 @@ docker run --rm bolt-data-align:latest
 - 未验证真实多线程服务；
 - 无 PMU，无法报告硬 cache miss；
 - Dockerfile 默认使用阿里云 apt 镜像，可用 `APT_MIRROR` 覆盖；
-- clean-room 使用的是本地仓库 clone，不是 GitHub 远端 clone；建议提交前再从远端 clone 复核一次。
+- clean-room 已从 GitHub 远端 clone 复核：`bolt-data-align:remote-clean`，20 次 A/B 约 4.05%。
 
 ## 6. 后续
 
@@ -75,3 +75,16 @@ docker run --rm bolt-data-align:latest
 - Phase 4：远端 clone + Docker 复核；
 - Phase 5：12/18 提交；
 - tag：`v1.0-rc1`。
+
+## 7. 最终检查（2026-11-23）
+
+- `scripts/final-check.sh` 通过；
+- clean-room 镜像再次运行：`median reorder=0.079253s align=0.076364s gain=3.65%`；
+- 证据：`results/raw/final-check-2026-11-23.txt`。
+
+## 8. GitHub 远端 clean-room（2026-11-23）
+
+- 从 `https://github.com/Finndle/so-project-bolt-layout.git` 远端 clone；
+- 远端 clone 构建镜像：`bolt-data-align:remote-clean`；
+- 20 次 A/B：`median reorder=0.083142s align=0.079771s gain=4.05%`；
+- 证据：`results/raw/docker-f-remote-clean-2026-11-23.txt`。
