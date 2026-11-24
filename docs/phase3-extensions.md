@@ -1,0 +1,63 @@
+# Phase 3 扩展实验
+
+- 日期：2026-11-24
+- 目的：在冻结实现上增加泛化性证据，不改算法。
+
+## 1. 4 线程 / 4 个 hot globals
+
+负载：`bench/false_sharing_4threads.c`
+
+- 4 个 8B volatile globals `g0..g3`；
+- 4 个线程分别更新一个，pin 到 CPU 0..3；
+- `.data` 末尾 4KB padding；
+- 每个线程 25M 次更新。
+
+BOLT 对齐后：
+
+```text
+g0 = 0x801000
+g1 = 0x801040
+g2 = 0x801080
+g3 = 0x8010c0
+```
+
+20 次 A/B（reorder vs align）：
+
+| 版本 | 中位数 | 均值 |
+|---|---:|---:|
+| reorder | 0.04192s | 0.04327s |
+| align | 0.03922s | 0.03947s |
+
+约 **6.44%**。
+
+证据：`results/raw/false-sharing-4threads-2026-11-24.csv`
+
+## 2. Cache-line 大小敏感性
+
+同一 2 线程 benchmark，对齐大小 64/128/256，各 20 次：
+
+| 对齐 | reorder 中位数 | align 中位数 | 提升 |
+|---:|---:|---:|---:|
+| 64 | 0.08061s | 0.07785s | 3.42% |
+| 128 | 0.08052s | 0.07739s | 3.89% |
+| 256 | 0.08103s | 0.07804s | 3.68% |
+
+结论：
+
+- 三种对齐都超过 2%；
+- 64B 是标准 x86 cache line，作为默认值合理；
+- 128/256 没有显著额外收益，且会增加数据膨胀。
+
+## 3. 合并结论
+
+- 优化不局限于单对 globals：4 线程/4 globals 收益更大（6.44%）；
+- 64B 默认值稳健；
+- 结果支持“false sharing 越严重，收益越大”的机制解释；
+- 算法保持不变，Phase 1 冻结仍有效。
+
+## 4. 证据文件
+
+- `results/raw/false-sharing-4threads-2026-11-24.csv`
+- `results/raw/cacheline-64-2026-11-24.csv`
+- `results/raw/cacheline-128-2026-11-24.csv`
+- `results/raw/cacheline-256-2026-11-24.csv`

@@ -65,6 +65,17 @@
 - `results/raw/false-sharing-bolt-50-2026-11-19.csv`
 - `results/raw/false-sharing-bolt-guard-2026-11-18.csv`
 
+## 6.5 SQLite 真实负载尝试
+
+尝试用 `-jump-tables=basic` 让 SQLite 的 data reorder 生效，但 BOLT 仍然输出：
+
+```text
+BOLT-INFO: forcing -jump-tables=move as PIC jump table was detected
+BOLT-WARNING: jump table support must be basic for data reordering to work.
+```
+
+因此 SQLite 的 data reorder 被跳过，无法作为本优化的真实负载证据；已记录为限制，不阻塞微基准结论。
+
 ## 7. Clean-room Docker
 
 已完成（2026-11-21）：

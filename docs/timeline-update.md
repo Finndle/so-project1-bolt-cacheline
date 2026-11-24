@@ -41,24 +41,33 @@
 - Docker clean-room 重建；
 - `ninja check-bolt`（如果时间允许补 lit）。
 
-### Phase 3：代码与文档（11/30–12/06，11/22 提前建立 v1.0-rc1）
+### Phase 2.5：扩展实验（11/24–11/30）
+
+时间线提前后新增：
+
+- 4 线程 / 4 hot globals：6.44%；
+- cache-line size 64/128/256 敏感性：3.42%–3.89%；
+- 可选：另一个多线程负载；
+- 结论写入 `docs/phase3-extensions.md`。
+
+### Phase 3：代码与文档（12/01–12/08）
 
 - patch 清理：只保留 ReorderData 改动，去掉实验脚本；
-- 设计文档补实验表格、失败案例、局限性；
+- 设计文档补扩展实验、失败案例、局限性；
 - README / Docker 说明定稿；
 - 结果 CSV/图表归档；
-- 12/06：release candidate。
+- 12/08：release candidate。
 
-### Phase 4：交付（12/07–12/13）
+### Phase 4：交付（12/09–12/14）
 
 - 从干净 clone 构建 Docker；
 - 验证 GitHub 链接、tag、二进制；
 - 提交 rehearsal；
-- 12/13：`v1.0-submission` candidate。
+- 12/14：`v1.0-submission` candidate。
 
-### Phase 5：缓冲（12/14–12/18）
+### Phase 5：缓冲（12/15–12/18）
 
-- 12/14–12/16：修最后问题；
+- 12/15–12/16：修最后问题；
 - 12/17：code freeze，打 tag；
 - **12/18：正式提交**；
 - 12/19：只做应急；
