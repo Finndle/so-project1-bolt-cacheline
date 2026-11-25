@@ -32,6 +32,32 @@ g3 = 0x8010c0
 
 证据：`results/raw/false-sharing-4threads-2026-11-24.csv`
 
+## 1.5 8 线程 / 8 个 hot globals
+
+负载：`bench/false_sharing_8threads.c`
+
+- 8 个 8B volatile globals `g0..g7`；
+- 8 个线程分别更新，pin 到 CPU 0..7；
+- 每线程 10M 次更新。
+
+BOLT 对齐后：
+
+```text
+g0 = 0x801000
+g1 = 0x801040
+...
+g7 = 0x8011c0
+```
+
+两轮各 20 次 A/B：
+
+| 轮次 | reorder 中位数 | align 中位数 | 提升 |
+|---|---:|---:|---:|
+| 1 | 0.02221s | 0.01776s | **20.07%** |
+| 2 | 0.02358s | 0.01808s | **23.33%** |
+
+8 线程争用更强，收益显著高于 2/4 线程。
+
 ## 2. Cache-line 大小敏感性
 
 同一 2 线程 benchmark，对齐大小 64/128/256，各 20 次：

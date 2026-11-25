@@ -46,6 +46,7 @@
 时间线提前后新增：
 
 - 4 线程 / 4 hot globals：6.44%；
+- 8 线程 / 8 hot globals：20.07%–23.33%；
 - cache-line size 64/128/256 敏感性：3.42%–3.89%；
 - 可选：另一个多线程负载；
 - 结论写入 `docs/phase3-extensions.md`。
