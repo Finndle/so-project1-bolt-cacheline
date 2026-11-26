@@ -1,4 +1,4 @@
-# v1.0-rc1 Release Notes
+# v1.0-rc1 / v1.0-rc2 Release Notes
 
 - 日期：2026-11-22
 - 状态：Release Candidate，代码/算法自 Phase 1 起冻结
@@ -32,6 +32,8 @@
 | Phase 2 矩阵 30 次 | 约 4.00%（CI 2.93–5.17） |
 | Docker 20 次 | 约 4.55% |
 | clean-room Docker 20 次 | 约 4.22% |
+| 4 线程 / 4 globals | 约 6.44% |
+| 8 线程 / 8 globals | 约 20.07%–23.33% |
 
 机制结论：
 
@@ -88,3 +90,13 @@ docker run --rm bolt-data-align:latest
 - 远端 clone 构建镜像：`bolt-data-align:remote-clean`；
 - 20 次 A/B：`median reorder=0.083142s align=0.079771s gain=4.05%`；
 - 证据：`results/raw/docker-f-remote-clean-2026-11-23.txt`。
+
+## 9. v1.0-rc2（2026-11-26）
+
+新增 Phase 2.5 扩展实验：
+
+- 4 线程 / 4 globals：约 6.44%；
+- 8 线程 / 8 globals：约 20.07%–23.33%；
+- cache-line size 64/128/256：3.42%–3.89%。
+
+tag：`v1.0-rc2`。
