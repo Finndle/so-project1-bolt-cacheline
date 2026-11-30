@@ -128,12 +128,15 @@ bash scripts/run-data-align4.sh
 
 ## 9. 文档
 
+- [最终报告](docs/final-report.md)
 - [设计文档](docs/design.md)
 - [时间线更新](docs/timeline-update.md)
 - [提交检查清单](docs/submission-checklist.md)
 - [Phase 1 冻结记录](docs/phase1-freeze.md)
 - [Phase 3 扩展实验](docs/phase3-extensions.md)
 - [答辩提纲](docs/presentation-outline.md)
+- [交付 Rehearsal](docs/rehearsal-2026-11-30.md)
+- [交付硬化记录](docs/hardening-2026-11-30.md)
 - [v1.0-rc1 Release Notes](docs/release-notes-v1.0-rc1.md)
 - [F 原型与结果](docs/09-f-prototype.md)
 - [设计候选](docs/01-candidates.md)

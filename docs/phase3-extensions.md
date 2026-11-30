@@ -81,7 +81,24 @@ g7 = 0x8011c0
 - 结果支持“false sharing 越严重，收益越大”的机制解释；
 - 算法保持不变，Phase 1 冻结仍有效。
 
-## 4. 证据文件
+## 4. `.bss` 尝试（未纳入 patch）
+
+尝试把 `.bss` 也纳入 ReorderData：
+
+- `isSupported` 接受 `isBSS()`；
+- `reorderContents` 对 NOBITS 写零填充；
+- 用 `bench/false_sharing_bss.c` 做 4 线程验证。
+
+结果：
+
+```text
+error: BSS section '.bss.hot' cannot have fixups
+BOLT-ERROR: Emission failed.
+```
+
+BOLT 的 `.bss.hot` 不允许 relocation fixup；这需要更底层的 section 类型/重定位改造，超出当前范围。实验已回退，`.bss` 仍列为限制，不进入最终 patch。
+
+## 5. 证据文件
 
 - `results/raw/false-sharing-4threads-2026-11-24.csv`
 - `results/raw/cacheline-64-2026-11-24.csv`

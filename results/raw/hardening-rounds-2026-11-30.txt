@@ -1,0 +1,4 @@
+﻿2026-11-30 hardening rounds (remote clone + Docker)
+run 1: median reorder=0.082867s align=0.078721s gain=5.00%
+run 2: median reorder=0.081682s align=0.078596s gain=3.78%
+run 3: median reorder=0.081829s align=0.078084s gain=4.58%
