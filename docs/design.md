@@ -5,7 +5,7 @@
 BOLT 的 `ReorderData` 可以根据 profile 重排数据 section，减少数据访问的 cache/TLB 压力。但主线实现存在两个限制：
 
 1. **data hotness 依赖 memory profile**：普通 BOLT instrumentation profile 只有分支/调用信息，没有 data access 信息，导致 `reorder-data` 统计为 `0/0 events`；
-2. **没有 cache-line 对齐策略**：即使知道哪些 data 是 hot，也可能把多个 hot writable globals 放在同一 cache line，造成多线程下的 false sharing。
+2. **没有 cache-line 对齐策略**：即使知道哪些 data 是 hot，也可能把多个 hot writable globals 放在同一 cache line，造成多线程下的 false sharing；主线源码只有 TODO 注释，没有实现或选项。
 
 本项目的目标：
 

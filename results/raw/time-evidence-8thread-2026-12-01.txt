@@ -1,0 +1,41 @@
+$ for i in $(seq 1 10); do
+>   r=$(/tmp/fs8.reorder | awk "{print \$1}")
+>   a=$(/tmp/fs8.align   | awk "{print \$1}")
+>   echo "run$i reorder=$r align=$a"
+> done
+run1 reorder=0.022100 align=0.016794
+run2 reorder=0.020604 align=0.017831
+run3 reorder=0.019522 align=0.017288
+run4 reorder=0.018362 align=0.016880
+run5 reorder=0.019180 align=0.017455
+run6 reorder=0.023461 align=0.018843
+run7 reorder=0.034732 align=0.024713
+run8 reorder=0.021084 align=0.018854
+run9 reorder=0.018508 align=0.016514
+run10 reorder=0.019157 align=0.016536
+
+$ python3 - <<EOF  # median / gain
+n=10
+reorder median=0.020063s mean=0.021671s
+align   median=0.017371s mean=0.018171s
+median gain=13.42%
+EOF
+
+$ nm -n /tmp/fs8.reorder | grep -E " g[0-7]$"
+0000000000801000 D g0
+0000000000801010 D g1
+0000000000801020 D g2
+0000000000801030 D g3
+0000000000801040 D g4
+0000000000801050 D g5
+0000000000801060 D g6
+0000000000801070 D g7
+$ nm -n /tmp/fs8.align | grep -E " g[0-7]$"
+0000000000801000 D g0
+0000000000801040 D g1
+0000000000801080 D g2
+00000000008010c0 D g3
+0000000000801100 D g4
+0000000000801140 D g5
+0000000000801180 D g6
+00000000008011c0 D g7

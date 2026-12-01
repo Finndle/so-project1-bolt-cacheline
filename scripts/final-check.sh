@@ -10,6 +10,9 @@ for f in patch/0001-BOLT-data-align-prototype.patch docs/design.md docs/phase1-f
   echo "ok $f"
 done
 
+echo "== links =="
+python3 scripts/check_links.py
+
 echo "== hashes =="
 sha256sum patch/0001-BOLT-data-align-prototype.patch docker/artifacts/llvm-bolt
 
