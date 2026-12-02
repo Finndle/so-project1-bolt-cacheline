@@ -162,6 +162,19 @@ def figure(path, width, caption_text):
     caption(caption_text)
 
 
+def codeblock(lines):
+    for line in lines:
+        p = doc.add_paragraph()
+        p.paragraph_format.space_before = Pt(0)
+        p.paragraph_format.space_after = Pt(0)
+        p.paragraph_format.line_spacing = 1.0
+        p.paragraph_format.left_indent = Cm(0.6)
+        r = p.add_run(line)
+        r.font.name = "Consolas"
+        r._element.get_or_add_rPr().rFonts.set(qn("w:eastAsia"), "宋体")
+        r.font.size = Pt(8.5)
+
+
 def shade(cell, color="EDF1F5"):
     tcPr = cell._tc.get_or_add_tcPr()
     shd = OxmlElement("w:shd")
@@ -462,6 +475,20 @@ para("图 5 是 Docker 中实际运行到第 14–20 轮时的尾部输出。每
      "与表 4 的范围一致。")
 figure(DOCKER_FIG, 15.0, "图 5  Docker clean-room 中的 A/B 尾部输出")
 
+doc.add_page_break()
+heading("布局开销", 2)
+para("对齐不是零成本。表5比较 reorder 和 align 两个输出的文件大小和 section 大小。align 版本"
+     "的文件只大了80B，hot .data 从32B 增到80B，.text 完全不变；相对于4.2MB 的 BOLT 输出，"
+     "这部分开销可以忽略。但如果一个程序有大量 hot writable globals，48B/符号的 padding 会累积，"
+     "需要在收益和体积之间权衡。")
+table(["指标", "reorder", "align", "差值"],
+      [["文件大小", "4,204,304B", "4,204,384B", "+80B"],
+       ["hot .data", "32B", "80B", "+48B"],
+       ["data 段总大小", "4,768B", "4,816B", "+48B"],
+       [".text", "4,166B", "4,166B", "0"]],
+      [4.5, 3.4, 3.4, 2.0],
+      caption_text="表5  对齐带来的布局开销")
+
 heading("讨论")
 
 para("从机制上看，这个优化解决的是“数据重排之后仍然共享 cache line”的问题。只做 reorder 时，"
@@ -523,7 +550,7 @@ para("优化默认关闭，不改变代码语义；没有 hot writable data 时�
      "真实多线程服务验证，以及更细的 cache-line 颜色策略上。")
 
 heading("附录  原始运行样本")
-para("表5列出图2和图4对应的原始样本，便于核对截图中的数字。2线程样本来自图2的5轮，"
+para("表6列出图2和图4对应的原始样本，便于核对截图中的数字。2线程样本来自图2的5轮，"
      "8线程样本来自图4的长负载5轮。")
 table(["轮次", "2线程reorder", "2线程align", "8线程reorder", "8线程align"],
       [["1", "0.093696", "0.086207", "0.213530", "0.172740"],
@@ -532,7 +559,22 @@ table(["轮次", "2线程reorder", "2线程align", "8线程reorder", "8线程ali
        ["4", "0.086647", "0.083478", "0.212567", "0.159414"],
        ["5", "0.090660", "0.098451", "0.223805", "0.160345"]],
       [1.8, 3.2, 3.2, 3.2, 3.2],
-      caption_text="表5  截图对应的原始运行样本（秒）")
+      caption_text="表6  截图对应的原始运行样本（秒）")
+
+heading("附录  复现命令")
+para("下面的命令对应第4节的实验流程，路径按本机工作区写。先采 profile，再分别生成 reorder 和"
+     " align 两个二进制，最后用 /usr/bin/time 或 docker 跑 A/B。")
+codeblock([
+    "llvm-bolt adjacent -instrument -o /tmp/adjacent.instr",
+    "/tmp/adjacent.instr >/dev/null",
+    "llvm-bolt adjacent -data=/tmp/prof.fdata -o /tmp/reorder \\",
+    "  -reorder-data=.data -reorder-data-code-refs",
+    "llvm-bolt adjacent -data=/tmp/prof.fdata -o /tmp/align \\",
+    "  -reorder-data=.data -reorder-data-code-refs \\",
+    "  -reorder-data-cache-line-align",
+    "/usr/bin/time -f 'wall=%e user=%U sys=%S' /tmp/reorder",
+    "/usr/bin/time -f 'wall=%e user=%U sys=%S' /tmp/align",
+])
 
 doc.save(OUT)
 print(f"saved {OUT}")
