@@ -100,3 +100,13 @@ docker run --rm bolt-data-align:latest
 - cache-line size 64/128/256：3.42%–3.89%。
 
 tag：`v1.0-rc2`。
+
+## 10. v1.0-rc3（2026-12-03）
+
+- 设计文档扩展到12页（摘要、章节重构、相关工作、有效性威胁、未来工作、参考文献）；
+- 加入裁剪后的真实终端截图；
+- 4/8线程长负载实验；
+- 布局开销与原始样本附录；
+- final-check：median reorder=0.081200s align=0.078421s gain=3.42%。
+
+tag：1.0-rc3。

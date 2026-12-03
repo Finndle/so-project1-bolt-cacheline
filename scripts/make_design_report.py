@@ -85,13 +85,10 @@ def set_run_font(run, name="Times New Roman", east="宋体", size=10.5,
 def header_footer():
     hdr = sec.header.paragraphs[0]
     hdr.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    hdr.paragraph_format.tab_stops.add_tab_stop(Cm(7.0))
-    hdr.paragraph_format.tab_stops.add_tab_stop(Cm(12.1))
+    hdr.paragraph_format.tab_stops.add_tab_stop(Cm(8.0))
     r = hdr.add_run("姓名：葛逸涛")
     set_run_font(r, size=9)
     r = hdr.add_run("\t学号：51290713114")
-    set_run_font(r, size=9)
-    r = hdr.add_run("\t题号：F")
     set_run_font(r, size=9)
 
     ftr = sec.footer.paragraphs[0]
@@ -237,8 +234,9 @@ p.paragraph_format.space_after = Pt(10)
 r = p.add_run(clean("BOLT 中 writable data 的 cache-line 对齐优化"))
 set_run_font(r, size=20, bold=True)
 
-heading("研究目的")
+heading("引言")
 
+heading("研究背景", 2)
 para("BOLT 是 LLVM 的后链接优化器。它使用程序运行时的 profile 调整代码布局、函数拆分和数据布局，"
      "目标是在不修改源码的情况下改善指令缓存、分支预测和数据访问行为。数据布局优化主要落在 "
      "ReorderData pass 上：它根据数据访问热度重排 section，把 hot data 放到更紧凑的位置。")
@@ -248,6 +246,7 @@ para("从实现上看，ReorderData 会先为指定的 section 建立 BinaryData
      "代码布局没有影响，适合作为数据布局优化的切入点；但它的输入完全依赖 profile 的质量，尤其是"
      "data 访问次数。如果 profile 里没有 data 信息，排序就退化成全 cold，优化也就不会发生。")
 
+heading("问题定义", 2)
 para("多线程程序里有一类问题不容易被这种重排发现。两个逻辑上独立的 writable globals，如果恰好落在同一条 "
      "64B cache line 上，两个线程分别更新它们时，CPU 仍然会争用同一条 cache line。每次写操作都会让另一个 "
      "核心的 cache line 失效，这就是 false sharing。此时变量虽然“独立”，性能却互相拖累。")
@@ -257,13 +256,14 @@ para("BOLT 主线已经有 ReorderData，但存在两个限制。第一，data h
      "0/0 events。第二，即使知道哪些 data 是 hot，ReorderData 也只使用普通对齐，没有 cache-line 对齐策略。"
      "主线源码里只有一句 TODO 注释，提示可以增加 cache-line 对齐，但没有实现，也没有对应选项。")
 
+heading("本文工作", 2)
 para("本项目希望补上这两个缺口：从热函数的代码引用推导 writable data 的 hotness，再把 hot writable "
      "globals 按 64B cache line 分开。优化必须由 BOLT 选项显式开启；不满足条件时保持原布局，不能带来"
      "功能或性能回退。")
 
-heading("研究内容")
+heading("方法设计")
 
-heading("问题拆解", 2)
+heading("总体思路", 2)
 para("第一个问题是“哪些 data 值得动”。如果只看 memory profile，普通的 instrumentation profile 无法提供"
      "data 访问次数；如果完全不看 profile，又无法区分 hot 和 cold。一个可行的替代信号是代码引用："
      "如果一个 data symbol 被高频执行的基本块引用，那么它大概率也是 hot 的。这个信号不如 memory "
@@ -345,7 +345,25 @@ p.paragraph_format.keep_with_next = True
 p.add_run().add_picture(str(FIG), width=Cm(14.0))
 caption("图 1  数据处理流程：profile 提供执行次数，代码引用提供 data 热度，最后做对齐和容量保护")
 
-heading("实验")
+heading("相关工作")
+para("BOLT 本身的优化主要围绕代码布局展开：函数重排、基本块重排、函数拆分、冷热分离等。"
+     "ReorderData 是其中较少被讨论的一部分，它把数据 section 按访问热度重新排列，但主线实现"
+     "依赖 memory profile，且没有 cache-line 级别的控制。本文的工作可以看作对 ReorderData 的"
+     "一个补充：不改变代码布局，只在数据布局上增加一个可选的、线程安全相关的维度。")
+
+para("false sharing 的常见缓解方式大致有三类。第一类是源码级 padding 或 alignas(64)，让 hot "
+     "globals 落在不同 cache line；第二类是 per-thread 数据或本地缓冲，减少共享写；第三类是"
+     "运行时分配器/编译器的布局优化。这些方法在源码可控时很有效，但对已经发布的二进制无能为力，"
+     "而且 padding 需要开发者知道哪些变量会被不同线程写。本文把这一步交给 BOLT 的 profile 和"
+     "代码引用分析，在链接后完成布局调整。")
+
+para("和 memory profile 驱动的数据重排相比，本文的 hotness 信号更粗：代码引用只能说明“这个"
+     "data 被热代码访问”，不能区分读和写，也不能给出精确的访问次数。但在只有 instrumentation "
+     "profile 的场景下，它比 0/0 events 更有用，而且不需要额外的 PMU 或内存采样工具。这个取舍"
+     "是本文方法的主要定位：不追求最精确的 hotness，而是用现有 profile 做出可解释、可回退的"
+     "布局改进。")
+
+heading("实验设置")
 
 heading("实验环境", 2)
 para("实验在 WSL2 Ubuntu 22.04 上完成，使用 8 个可用的 vCPU。BOLT 是从 LLVM 24.0.0git 源码构建的 "
@@ -371,6 +389,16 @@ para("每个负载在 .data 末尾保留一段 padding，用来给 hot section �
 
 para("每个版本运行 20 到 50 次，报告中位数和均值；对 2 线程主结果额外用 bootstrap 估计中位数提升的"
      "95% 置信区间。为了验证语义，两个版本都会打印 globals 的最终值，实验脚本会检查输出是否一致。")
+
+heading("控制变量", 2)
+para("为了让reorder和align的差异只来自数据布局，实验固定了以下条件：同一份原始binary、同一份"
+     "profile、同一个BOLT pipeline、同一组编译选项；线程pin到固定CPU，负载启动前等待所有线程"
+     "就绪；每轮测量之间不并行跑其他实验，避免宿主负载互相干扰。2线程和4/8线程的短负载用"
+     "20–30次，长负载用5次但每次运行时间更长，以减少调度噪声。")
+
+para("指标上同时记录程序内部的CLOCK_MONOTONIC和GNU time的wall/user/sys。前者用于统计，"
+     "后者用于确认程序确实在用户态执行、没有异常的系统调用。实验报告的是中位数，并给出均值、"
+     "bootstrap区间和原始样本；单次最快值不作为结论，因为wall time对频率和调度很敏感。")
 
 heading("实验结果")
 
@@ -475,7 +503,6 @@ para("图 5 是 Docker 中实际运行到第 14–20 轮时的尾部输出。每
      "与表 4 的范围一致。")
 figure(DOCKER_FIG, 15.0, "图 5  Docker clean-room 中的 A/B 尾部输出")
 
-doc.add_page_break()
 heading("布局开销", 2)
 para("对齐不是零成本。表5比较 reorder 和 align 两个输出的文件大小和 section 大小。align 版本"
      "的文件只大了80B，hot .data 从32B 增到80B，.text 完全不变；相对于4.2MB 的 BOLT 输出，"
@@ -518,7 +545,7 @@ para("还有一个容易想到的做法是手工在 globals 之间插入 padding
 heading("局限性")
 
 para("当前实现只支持 .data。.bss 是 NOBITS section，BOLT 在发射 .bss.hot 时不允许 relocation fixup；"
-     "我们尝试过 zero-fill 和接受 isBSS()，但最终在 emission 阶段失败，因此 .bss 仍列为限制。"
+     "实验尝试过 zero-fill 和接受 isBSS()，但最终在 emission 阶段失败，因此 .bss 仍列为限制。"
      "如果后续要支持 .bss，需要改 section 类型和重定位发射，工作量明显大于当前 patch。")
 
 para("其次，对齐依赖原 section 有足够的 slack。benchmark 用 4KB padding 提供了这个条件；真实 binary"
@@ -530,8 +557,20 @@ para("第三，SQLite 这样的真实负载没有纳入 data reorder。SQLite �
      "这不是本优化本身的错误，但意味着真实服务负载的验证还不充分。")
 
 para("最后，环境没有 PMU，无法报告 L1d/LLC miss 等硬件计数；实验使用 wall time，容易受到宿主负载"
-     "和频率变化影响。我们通过多轮、交错测量和置信区间降低噪声，但微基准结果仍然不能直接代表"
+     "和频率变化影响。实验通过多轮、交错测量和置信区间降低噪声，但微基准结果仍然不能直接代表"
      "生产环境。")
+
+heading("有效性威胁", 2)
+para("第一是构造有效性。实验负载是人工构造的 counter 型 microbenchmark，变量之间没有真实业务"
+     "依赖；它能精确控制 false sharing，但不能代表真实服务的访问模式。2/4/8 线程和长/短负载的"
+     "扩展只能说明趋势，不能给出生产环境的预期收益。")
+
+para("第二是内部有效性。wall time 受宿主负载、CPU 频率和调度影响，同一版本不同时间的中位数"
+     "可能差 10% 以上。实验用交错测量、多轮统计和 bootstrap 区间降低噪声，并保留原始样本，"
+     "但仍不能消除环境波动。")
+
+para("第三是外部有效性。实现只覆盖 .data、x86-64 和 64B cache line；.bss、其他架构、NUMA、"
+     "不同 cache line 大小都没有验证。把这些结果外推到所有二进制是不合适的。")
 
 heading("可复现性", 2)
 para("复现入口有两类。WSL 下可以 source scripts/wsl-env.sh，再运行 scripts/run-data-align4.sh；"
@@ -548,6 +587,31 @@ para("本项目在 BOLT 的 ReorderData 上实现了一个可选的 writable dat
 
 para("优化默认关闭，不改变代码语义；没有 hot writable data 时布局不变。后续工作可以集中在 .bss 支持、"
      "真实多线程服务验证，以及更细的 cache-line 颜色策略上。")
+
+heading("未来工作", 2)
+para("第一项是bss支持。当前实现遇到的主要障碍是BOLT在发射bss.hot时不允许relocation fixup。"
+     "下一步工作会尝试把bss.hot改成可写PROGBITS再在运行时清零，或者把bss符号映射到已有的"
+     "可写section，避免新增NOBITS section。这个改动会触及BinarySection的发射逻辑，需要重新"
+     "做正确性验证，不能直接加到当前patch里。")
+
+para("第二项是真实负载。微基准只能说明机制，下一步希望在非PIC编译的多线程服务上采profile，"
+     "观察对齐在真实访问模式下的收益和开销。第三步是cache-line颜色：目前只做64B对齐，没有考虑"
+     "L2/L3的set映射；如果时间允许，可以试不同的offset，而不只是0。")
+
+heading("参考文献")
+refs = [
+    "[1] Panchenko M, Auler R, Nell B, et al. BOLT: A Practical Binary Optimizer for Data Centers and Beyond. CGO, 2019.",
+    "[2] LLVM Project. BOLT: Binary Optimization and Layout Tool. https://llvm.org/docs/BOLT/",
+    "[3] Drepper U. What Every Programmer Should Know About Memory. 2007.",
+    "[4] Intel Corporation. Intel 64 and IA-32 Architectures Optimization Reference Manual.",
+]
+for ref in refs:
+    p = doc.add_paragraph()
+    p.paragraph_format.space_before = Pt(0)
+    p.paragraph_format.space_after = Pt(2)
+    p.paragraph_format.line_spacing = 1.1
+    r = p.add_run(clean(ref))
+    set_run_font(r, size=9.5)
 
 heading("附录  原始运行样本")
 para("表6列出图2和图4对应的原始样本，便于核对截图中的数字。2线程样本来自图2的5轮，"
@@ -574,6 +638,41 @@ codeblock([
     "  -reorder-data-cache-line-align",
     "/usr/bin/time -f 'wall=%e user=%U sys=%S' /tmp/reorder",
     "/usr/bin/time -f 'wall=%e user=%U sys=%S' /tmp/align",
+])
+
+heading("附录  数据布局汇总")
+para("表7把三个负载的hot symbol地址放在一起，便于对照。地址都来自BOLT输出后的nm结果，"
+     "不是根据源码推断的。")
+table(["负载", "reorder", "align"],
+      [["2线程", "a=0x801000，b=0x801010", "a=0x801000，b=0x801040"],
+       ["4线程", "g0–g3=0x801000/10/20/30", "g0–g3=0x801000/40/80/c0"],
+       ["8线程", "g0–g7=0x801000+16i", "g0–g7=0x801000+64i"]],
+      [2.8, 6.6, 6.6],
+      caption_text="表7  不同负载下hot symbol的地址")
+
+heading("附录  关键代码片段")
+para("下面两段是核心逻辑的节选，完整实现见patch。第一段从热函数的基本块累计data热点，"
+     "第二段在分配输出offset时插入对齐和容量检查。")
+codeblock([
+    "for (auto &BFI : BC.getBinaryFunctions()) {",
+    "  const BinaryFunction &BF = BFI.second;",
+    "  if (!BF.hasValidProfile()) continue;",
+    "  for (const BinaryBasicBlock &BB : BF) {",
+    "    const uint64_t Count = BB.getKnownExecutionCount();",
+    "    for (const MCInst &Inst : BB)",
+    "      for (const MCOperand &Op : Inst) {",
+    "        BinaryData *BD = ...;",
+    "        BinaryDataCounts[BD->getAtomicRoot()] += Count;",
+    "      }",
+    "  }",
+    "}",
+    "",
+    "uint16_t Alignment = std::max(BD->getAlignment(), MinAlignment);",
+    "if (opts::ReorderDataCacheLineAlign && OutputSection.isWritable())",
+    "  Alignment = std::max<uint16_t>(Alignment, CacheLineSize);",
+    "uint64_t AlignedOffset = alignTo(Offset, Alignment);",
+    "if (AlignedOffset + BD->getSize() > OutputSection.getSize())",
+    "  AlignedOffset = alignTo(Offset, MinAlignment);",
 ])
 
 doc.save(OUT)
