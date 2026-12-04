@@ -2,7 +2,7 @@
 
 - 日期：2026-11-22
 - 状态：Release Candidate，代码/算法自 Phase 1 起冻结
-- 提交目标：2026-12-18
+- 提交目标：2026-12-15
 
 ## 1. 交付内容
 
@@ -75,7 +75,7 @@ docker run --rm bolt-data-align:latest
 
 - Phase 3：最终 patch/文档清理；
 - Phase 4：远端 clone + Docker 复核；
-- Phase 5：12/18 提交；
+- Phase 5：12/14 tag，12/15 提交；
 - tag：`v1.0-rc1`。
 
 ## 7. 最终检查（2026-11-23）

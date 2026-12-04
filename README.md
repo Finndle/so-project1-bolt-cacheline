@@ -134,6 +134,7 @@ bash scripts/run-data-align4.sh
 - [设计文档 Markdown 源](docs/design.md)
 - [时间线更新](docs/timeline-update.md)
 - [提交检查清单](docs/submission-checklist.md)
+- [课程要求核对](docs/requirements-audit.md)
 - [Phase 1 冻结记录](docs/phase1-freeze.md)
 - [Phase 3 扩展实验](docs/phase3-extensions.md)
 - [答辩提纲](docs/presentation-outline.md)

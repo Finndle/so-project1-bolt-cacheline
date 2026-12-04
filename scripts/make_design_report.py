@@ -164,12 +164,12 @@ def codeblock(lines):
         p = doc.add_paragraph()
         p.paragraph_format.space_before = Pt(0)
         p.paragraph_format.space_after = Pt(0)
-        p.paragraph_format.line_spacing = 1.0
+        p.paragraph_format.line_spacing = 0.9
         p.paragraph_format.left_indent = Cm(0.6)
         r = p.add_run(line)
         r.font.name = "Consolas"
         r._element.get_or_add_rPr().rFonts.set(qn("w:eastAsia"), "宋体")
-        r.font.size = Pt(8.5)
+        r.font.size = Pt(7.6)
 
 
 def shade(cell, color="EDF1F5"):
@@ -597,6 +597,25 @@ para("第一项是bss支持。当前实现遇到的主要障碍是BOLT在发射b
 para("第二项是真实负载。微基准只能说明机制，下一步希望在非PIC编译的多线程服务上采profile，"
      "观察对齐在真实访问模式下的收益和开销。第三步是cache-line颜色：目前只做64B对齐，没有考虑"
      "L2/L3的set映射；如果时间允许，可以试不同的offset，而不只是0。")
+
+heading("AI 使用说明")
+para("选题阶段，AI被用于提出候选方向和整理思路，其中包括本文的F方向。作者与AI一起对多个"
+     "候选方向做了尝试、否决和比较，最终由作者根据可行性、实验条件和课程要求确定F方向；"
+     "这一过程不是直接照搬某个AI生成的完整方案。")
+
+para("在确定F之前，AI还提出过若干候选方向，但都在实验或快速验证中被否决。A（L1i set "
+     "conflict）在BOLT输出上没有可测收益；B（保留热循环的拆分）初版只有1%–2%的波动，且hot "
+     "code增加约48KB，精化后反而回退约5%；C（间接跳转目标对齐）函数入口对齐慢约3.3%，switch "
+     "对齐只有约1.4%；D（cold fragment去重）精确重复为0%，归一化重复仅0.01%；E（常量实参"
+     "特化）SQLite有3477个候选调用点，但源码微基准没有收益，完整实现风险高；G（常量大小"
+     "memcpy）只有17个可静态识别的站点，没有稳定收益；H（tail call转换）在SQLite中没有找到"
+     "call后接ret的候选。")
+
+para("这些方向的结果记录在docs/05-b-feasibility.md、06-c-feasibility.md、07-d-feasibility.md"
+     "和08-new-directions.md中。F是在这些尝试之后保留下来的方向，也是唯一在BOLT-level复现出"
+     "稳定正收益的方向。方案调研、代码实现、实验执行和数据核对由作者完成；AI主要用于候选讨论、"
+     "代码调试辅助和文档整理。本文的性能数字来自实际运行，AI生成的内容不作为结论依据，所有"
+     "结果都经过实验或BOLT输出核对。")
 
 heading("参考文献")
 refs = [
