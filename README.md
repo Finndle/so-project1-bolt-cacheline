@@ -141,6 +141,7 @@ bash scripts/run-data-align4.sh
 - 可选答辩材料：[PPT](deliverables/BOLT-cacheline-defense.pptx) / [PDF](deliverables/BOLT-cacheline-defense.pdf)
 - [交付 Rehearsal](docs/rehearsal-2026-11-30.md)
 - [交付硬化记录](docs/hardening-2026-11-30.md)
+- [12/05 Rehearsal](docs/rehearsal-2026-12-05.md)
 - [time 原始输出](results/raw/time-evidence-2026-12-01.txt)
 - [v1.0-rc1 Release Notes](docs/release-notes-v1.0-rc1.md)
 - [F 原型与结果](docs/09-f-prototype.md)
