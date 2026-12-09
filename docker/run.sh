@@ -8,8 +8,12 @@ echo "== llvm-bolt =="
 llvm-bolt --version | head -6
 
 echo "== build workload =="
-gcc -O2 -pthread -fno-toplevel-reorder -no-pie -Wl,--emit-relocs \
-  -o out/adjacent bench/false_sharing_data.c
+if [ -x /work/adjacent ]; then
+  cp /work/adjacent out/adjacent
+else
+  gcc -O2 -pthread -fno-toplevel-reorder -no-pie -Wl,--emit-relocs \
+    -o out/adjacent bench/false_sharing_data.c
+fi
 
 echo "== profile =="
 rm -f /tmp/prof.fdata

@@ -1,7 +1,11 @@
 # BOLT Cache-line-Aligned Writable Data Layout
 
 > 课程项目：基于 LLVM BOLT 的 writable data cache-line 对齐优化。
-> 状态：**已完成 BOLT-level 验证，Docker 可复现；中位数提升 2.75%–4.55%。**
+> 状态：**已完成 BOLT-level 验证，Docker 可复现；2线程约4%，4线程5.8%–6.44%，8线程18%–27%。**
+>
+> 提交材料与一键运行说明见 [SUBMISSION.md](SUBMISSION.md)。
+>
+> 离线镜像：`docker load -i docker/bolt-data-align-slim.tar.gz && docker run --rm bolt-data-align:slimflat-final`。
 
 ## 1. 项目一句话
 
@@ -144,6 +148,7 @@ bash scripts/run-data-align4.sh
 - [12/05 Rehearsal](docs/rehearsal-2026-12-05.md)
 - [Patch 审计](docs/patch-audit-2026-12-07.md)
 - [12/08 Rehearsal](docs/rehearsal-2026-12-08.md)
+- [发布检查 12/09](docs/release-check-2026-12-09.md)
 - [time 原始输出](results/raw/time-evidence-2026-12-01.txt)
 - [v1.0-rc1 Release Notes](docs/release-notes-v1.0-rc1.md)
 - [F 原型与结果](docs/09-f-prototype.md)
