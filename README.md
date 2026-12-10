@@ -81,31 +81,26 @@ docker run --rm bolt-data-align:latest
 ```text
 .
 ├── README.md
+├── SUBMISSION.md
+├── BOLT-cacheline-design.docx
+├── BOLT-cacheline-design.pdf
 ├── bench/
-│   └── false_sharing_data.c
+│   ├── false_sharing_data.c
+│   └── false_sharing_1thread.c
+├── figures/
+│   ├── fig-pipeline.png
+│   └── screenshot-*.png
 ├── docker/
 │   ├── Dockerfile
 │   ├── run.sh
 │   ├── README.md
+│   ├── bolt-data-align-slim.tar.gz
 │   └── artifacts/          # patched llvm-bolt + BOLT runtime libs
-├── docs/
-│   ├── 00-scope.md
-│   ├── 01-candidates.md
-│   ├── 02-novelty.md
-│   ├── 04-benchmarks.md
-│   ├── 05-b-feasibility.md
-│   ├── 06-c-feasibility.md
-│   ├── 07-d-feasibility.md
-│   ├── 08-new-directions.md
-│   ├── 09-f-prototype.md
-│   ├── decision-log.md
-│   └── plan.md
+├── docs/                   # 设计记录、实验记录、冻结/发布检查
 ├── patch/
 │   └── 0001-BOLT-data-align-prototype.patch
-├── tests/
-│   └── reorder-data-cache-line-align.c
-├── results/raw/
-└── scripts/
+├── results/raw/            # 原始样本和日志
+└── scripts/                # 复现、测量和辅助脚本
 ```
 
 ## 6. 快速开始（WSL）
@@ -128,27 +123,26 @@ bash scripts/run-data-align4.sh
 - 当前只支持 `.data`，`.bss` 不被 `ReorderData` 接受；
 - benchmark 用 `.data` 尾部 4KB padding 提供 section slack；
 - SQLite 因 jump table 模式没有启用 data reorder，尚未做真实负载验证；
-- 尚未补 lit 测试。
+- lit 测试已包含在 patch 中，不再单独保留早期手工样例。
 
 ## 9. 文档
 
 - [最终报告](docs/final-report.md)
 - [课程要求与交付物映射](docs/submission-mapping.md)
-- **设计文档（提交版）**：[Word](deliverables/BOLT-cacheline-design.docx) / [PDF](deliverables/BOLT-cacheline-design.pdf)
+- **设计文档（提交版）**：[Word](BOLT-cacheline-design.docx) / [PDF](BOLT-cacheline-design.pdf)
 - [设计文档 Markdown 源](docs/design.md)
 - [时间线更新](docs/timeline-update.md)
 - [提交检查清单](docs/submission-checklist.md)
 - [课程要求核对](docs/requirements-audit.md)
 - [Phase 1 冻结记录](docs/phase1-freeze.md)
 - [Phase 3 扩展实验](docs/phase3-extensions.md)
-- [答辩提纲](docs/presentation-outline.md)
-- 可选答辩材料：[PPT](deliverables/BOLT-cacheline-defense.pptx) / [PDF](deliverables/BOLT-cacheline-defense.pdf)
 - [交付 Rehearsal](docs/rehearsal-2026-11-30.md)
 - [交付硬化记录](docs/hardening-2026-11-30.md)
 - [12/05 Rehearsal](docs/rehearsal-2026-12-05.md)
 - [Patch 审计](docs/patch-audit-2026-12-07.md)
 - [12/08 Rehearsal](docs/rehearsal-2026-12-08.md)
 - [发布检查 12/09](docs/release-check-2026-12-09.md)
+- [最终冻结 12/10](docs/freeze-2026-12-10.md)
 - [time 原始输出](results/raw/time-evidence-2026-12-01.txt)
 - [v1.0-rc1 Release Notes](docs/release-notes-v1.0-rc1.md)
 - [F 原型与结果](docs/09-f-prototype.md)

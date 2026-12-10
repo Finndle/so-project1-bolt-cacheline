@@ -12,7 +12,7 @@ index 9cd17aecfd81..86f89511078a 100644
    /// is a vector of [address,count] pairs.
    std::pair<DataOrder, unsigned>
 diff --git a/bolt/lib/Passes/ReorderData.cpp b/bolt/lib/Passes/ReorderData.cpp
-index a9fb80e64568..e076b1178dc3 100644
+index a9fb80e64568..21502064252b 100644
 --- a/bolt/lib/Passes/ReorderData.cpp
 +++ b/bolt/lib/Passes/ReorderData.cpp
 @@ -84,6 +84,21 @@ static cl::opt<bool> ReorderInplace("reorder-data-inplace",
@@ -70,27 +70,46 @@ index a9fb80e64568..e076b1178dc3 100644
  void ReorderData::assignMemData(BinaryContext &BC) {
    // Map of sections (or heap/stack) to count/size.
    MapVector<StringRef, uint64_t> Counts;
-@@ -356,7 +397,18 @@ void ReorderData::setSectionOrder(BinaryContext &BC,
+@@ -340,6 +381,28 @@ void ReorderData::setSectionOrder(BinaryContext &BC,
+   LLVM_DEBUG(dbgs() << "BOLT-DEBUG: setSectionOrder for "
+                     << OutputSection.getName() << "\n");
+ 
++  bool AlignData = opts::ReorderDataCacheLineAlign && OutputSection.isWritable();
++  if (AlignData) {
++    uint64_t TestOffset = 0;
++    unsigned TestNum = 0;
++    for (auto Itr = Begin; Itr != End; ++Itr) {
++      BinaryData *BD = Itr->first;
++      if (!filterSymbol(BD))
++        continue;
++      if (++TestNum > opts::ReorderDataMaxSymbols)
++        break;
++      uint16_t TestAlignment = std::max(BD->getAlignment(), MinAlignment);
++      TestAlignment = std::max<uint16_t>(
++          TestAlignment, static_cast<uint16_t>(opts::ReorderDataCacheLineSize));
++      TestOffset = alignTo(TestOffset, TestAlignment) + BD->getSize();
++      if (TestOffset > OutputSection.getSize() ||
++          TestOffset > opts::ReorderDataMaxBytes)
++        break;
++    }
++    if (TestOffset >= OutputSection.getSize())
++      AlignData = false;
++  }
++
+   for (; Begin != End; ++Begin) {
+     BinaryData *BD = Begin->first;
+ 
+@@ -356,6 +419,9 @@ void ReorderData::setSectionOrder(BinaryContext &BC,
      }
  
      uint16_t Alignment = std::max(BD->getAlignment(), MinAlignment);
--    Offset = alignTo(Offset, Alignment);
-+    if (opts::ReorderDataCacheLineAlign && OutputSection.isWritable())
++    if (AlignData)
 +      Alignment = std::max<uint16_t>(
 +          Alignment, static_cast<uint16_t>(opts::ReorderDataCacheLineSize));
-+
-+    uint64_t AlignedOffset = alignTo(Offset, Alignment);
-+    if (Alignment > std::max(BD->getAlignment(), MinAlignment) &&
-+        AlignedOffset + BD->getSize() > OutputSection.getSize()) {
-+      // Not enough room in the section: fall back to the original alignment.
-+      Alignment = std::max(BD->getAlignment(), MinAlignment);
-+      AlignedOffset = alignTo(Offset, Alignment);
-+    }
-+    Offset = AlignedOffset;
+     Offset = alignTo(Offset, Alignment);
  
      if ((Offset + BD->getSize()) > opts::ReorderDataMaxBytes) {
-       if (!NewOrder.empty())
-@@ -443,6 +495,8 @@ Error ReorderData::runOnFunctions(BinaryContext &BC) {
+@@ -443,6 +509,8 @@ Error ReorderData::runOnFunctions(BinaryContext &BC) {
    }
  
    assignMemData(BC);

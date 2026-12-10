@@ -11,7 +11,7 @@ patch/0001-BOLT-data-align-prototype.patch
 SHA256：
 
 ```text
-af2c64844dd0ccc96ad97eb54ad11eb79f7a737625aea0eca98a650f4e2abd5b
+2933971f5955d3d803ed6959e2722c4bf291d433f181367ec542b9c6470bac10
 ```
 
 基线：
@@ -19,6 +19,9 @@ af2c64844dd0ccc96ad97eb54ad11eb79f7a737625aea0eca98a650f4e2abd5b
 ```text
 llvm-project 5bd538799a5dccc133375554b279cb5f34e772d5
 ```
+
+依据课程要求，固定使用 2026-11-02 当天的 LLVM 主线快照；
+该 commit 是当天 14:06 的 main 最新提交，后续主线推进不改变本项目的实验基线。
 
 应用：
 
@@ -34,7 +37,7 @@ git apply /path/to/0001-BOLT-data-align-prototype.patch
 
 ```bash
 cd SO-project1
-docker build -t bolt-data-align .
+docker build -f docker/Dockerfile -t bolt-data-align .
 docker run --rm bolt-data-align
 ```
 
@@ -59,8 +62,8 @@ reorder median=... align median=... gain=...
 
 ```text
 docker/bolt-data-align-slim.tar.gz
-size: 63715386 bytes
-SHA256: e71be966469e7de40b74f514bacd8ccf668cbaa11b34c9ff007440d8becac5d8
+size: 63712541 bytes
+SHA256: b9af23e0ef95d72da72e769b1a32904e204b021c20a98a9e9f28711ff1ac1059
 ```
 
 加载：
@@ -76,11 +79,11 @@ docker run --rm bolt-data-align:slimflat-final
 ## 3. 设计文档
 
 ```text
-deliverables/BOLT-cacheline-design.docx
-deliverables/BOLT-cacheline-design.pdf
+BOLT-cacheline-design.docx
+BOLT-cacheline-design.pdf
 ```
 
-12页，包含：
+11页，包含：
 
 - 问题描述；
 - 优化设计；
