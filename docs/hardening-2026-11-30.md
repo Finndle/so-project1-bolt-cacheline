@@ -12,7 +12,7 @@
 
 ```bash
 git clone --depth 1 --single-branch \
-  https://github.com/Finndle/so-project-bolt-layout.git
+  https://github.com/Finndle/so-project1-bolt-cacheline.git
 ```
 
 - 成功；

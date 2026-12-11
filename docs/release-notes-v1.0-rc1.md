@@ -86,7 +86,7 @@ docker run --rm bolt-data-align:latest
 
 ## 8. GitHub 远端 clean-room（2026-11-23）
 
-- 从 `https://github.com/Finndle/so-project-bolt-layout.git` 远端 clone；
+- 从 `https://github.com/Finndle/so-project1-bolt-cacheline.git` 远端 clone；
 - 远端 clone 构建镜像：`bolt-data-align:remote-clean`；
 - 20 次 A/B：`median reorder=0.083142s align=0.079771s gain=4.05%`；
 - 证据：`results/raw/docker-f-remote-clean-2026-11-23.txt`。

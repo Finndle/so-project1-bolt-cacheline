@@ -83,7 +83,7 @@ BOLT-cacheline-design.docx
 BOLT-cacheline-design.pdf
 ```
 
-11页，包含：
+正文10页、附录1页，共11页，包含：
 
 - 问题描述；
 - 优化设计；
@@ -93,7 +93,7 @@ BOLT-cacheline-design.pdf
 
 ## 4. 提交链接
 
-- GitHub：https://github.com/Finndle/so-project-bolt-layout
+- GitHub：https://github.com/Finndle/so-project1-bolt-cacheline
 - 仓库当前保持 **private**；提交前几分钟改为 **public**：
   `Settings → General → Danger Zone → Change repository visibility → Make public`。
 - 改为 public 后，老师/助教无需登录即可访问；提交前再确认一次。

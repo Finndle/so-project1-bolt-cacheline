@@ -21,7 +21,7 @@
 
 ## 提交方式
 
-- GitHub：`https://github.com/Finndle/so-project-bolt-layout`
+- GitHub：`https://github.com/Finndle/so-project1-bolt-cacheline`
 - 分支：`main`
 - 最终 tag：待 12/17 创建 `v1.0-submission`
 

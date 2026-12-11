@@ -2,7 +2,7 @@
 
 ## 1. 远端
 
-- `origin`：`https://github.com/Finndle/so-project-bolt-layout.git`
+- `origin`：`https://github.com/Finndle/so-project1-bolt-cacheline.git`
 - 远端 HEAD：`2f9a13bd316cdd9ed96246a581cadd877764c65f`
 - 本地 HEAD：`2f9a13b test: add 12/08 delivery rehearsal`
 
@@ -36,7 +36,7 @@ GitHub 对单文件超过 50MB 会提示，但低于 100MB 硬限制；二进制
 当前仓库保持 **private**，已通过 GitHub API 复核：
 
 ```text
-full_name: Finndle/so-project-bolt-layout
+full_name: Finndle/so-project1-bolt-cacheline
 private: true
 ```
 
