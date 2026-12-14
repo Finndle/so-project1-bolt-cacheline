@@ -1,152 +1,152 @@
 # BOLT Cache-line-Aligned Writable Data Layout
 
-> 课程项目：基于 LLVM BOLT 的 writable data cache-line 对齐优化。
-> 状态：**已完成 BOLT-level 验证，Docker 可复现；2线程约4%，4线程5.8%–6.44%，8线程18%–27%。**
->
-> 提交材料与一键运行说明见 [SUBMISSION.md](SUBMISSION.md)。
->
-> 离线镜像：`docker load -i docker/bolt-data-align-slim.tar.gz && docker run --rm bolt-data-align:slimflat-final`。
+系统优化课程项目1：在 LLVM BOLT 的 `ReorderData` 上增加可选的 writable data cache-line 对齐优化。
 
-## 1. 项目一句话
+## 1. 提交材料
 
-在 LLVM BOLT 的 `ReorderData` 上增加：
+| 材料 | 文件 | 说明 |
+|---|---|---|
+| 代码 Patch | `patch/0001-BOLT-data-align-prototype.patch` | 实现、选项和 lit 测试 |
+| Docker 镜像 | `docker/bolt-data-align-slim.tar.gz` | 含 `llvm-bolt`、测试负载和一键脚本 |
+| 设计文档 | `BOLT-cacheline-design.pdf` | 11页，问题/设计/实现/实验/局限性 |
 
-- **代码引用热度分析**：从热函数的 data 引用推导 writable data 的 hotness；
-- **64B cache-line 对齐**：把 hot writable globals 分开到不同 cache line，减少 false sharing。
+设计文档正文10页、附录1页，包含问题描述、优化设计、实现细节、实验验证、
+局限性、有效性威胁和 AI 使用说明；Word 版本为 `BOLT-cacheline-design.docx`。
 
-工作名：**F = Cache-line-aligned Writable Data Layout**。
+## 2. Docker 一键复现
 
-## 2. 结果
-
-### BOLT-level
-
-| 实验 | reorder | align | 提升 |
-|---|---:|---:|---:|
-| 干净构建，30 次 | 0.0791s | 0.0762s | **3.7%** |
-| 加容量保护，30 次 | 0.0800s | 0.0778s | **2.75%** |
-| Docker 20 次 | 0.0831s | 0.0794s | **4.55%** |
-| Phase 2 矩阵 30 次 | 0.0900s | 0.0863s | **4.06%**（CI 2.93–5.17） |
-| clean-room Docker 20 次 | 0.0803s | 0.0769s | **4.22%** |
-| 4 线程 / 4 globals 20 次 | 0.0419s | 0.0392s | **6.44%** |
-| 8 线程 / 8 globals 20 次 | 0.0222s | 0.0178s | **20.07%** |
-
-### 原生参考
-
-| 版本 | 中位数 |
-|---|---:|
-| 相邻 globals | 0.0896s |
-| 64B 对齐 | 0.0857s |
-
-约 4.4%。
-
-## 3. 优化设计
-
-### 问题
-
-BOLT 原来的 `ReorderData` 依赖 memory profile；普通 BOLT instrumentation profile 没有 data access 信息，导致 data hotness 为 `0/0 events`。
-
-### 设计
-
-1. `--reorder-data-code-refs`：
-   - 扫描热函数指令中的 data symbol 操作数；
-   - 按基本块执行次数累加 `BinaryDataCounts`。
-2. `--reorder-data-cache-line-align`：
-   - 对 writable section 的 hot symbol 按 64B 对齐；
-   - 容量不足时回退到原对齐，避免 abort。
-3. 默认关闭；不满足条件时保持原布局。
-
-### 有效/无效场景
-
-- 有效：多线程、hot writable globals 存在 false sharing；
-- 无效：单线程、只读数据、hot data 工作集很小。
-
-## 4. Docker
+推荐直接加载仓库内离线镜像：
 
 ```bash
-docker build -f docker/Dockerfile -t bolt-data-align:latest .
-docker run --rm bolt-data-align:latest
+git clone https://github.com/Finndle/so-project1-bolt-cacheline.git
+cd so-project1-bolt-cacheline
+
+docker load -i docker/bolt-data-align-slim.tar.gz
+docker run --rm bolt-data-align:slimflat-final
 ```
 
-镜像包含：
+如果使用 Apple Silicon Mac，需要加 `--platform linux/amd64`：
 
-- patched `llvm-bolt`；
-- `libbolt_rt_instr.a` / `libbolt_rt_hugify.a`；
-- false-sharing benchmark；
-- 一键 profile + A/B 脚本。
+```bash
+docker run --rm --platform linux/amd64 bolt-data-align:slimflat-final
+```
 
-详见 [docker/README.md](docker/README.md)。
+离线镜像约60.8MiB，SHA256：
 
-## 5. 目录
+```text
+b9af23e0ef95d72da72e769b1a32904e204b021c20a98a9e9f28711ff1ac1059
+```
+
+也可以从 Dockerfile 构建：
+
+```bash
+docker build -f docker/Dockerfile -t bolt-data-align .
+docker run --rm bolt-data-align
+```
+
+运行结束会输出：
+
+```text
+reorder values: ...
+align values:   ...
+reorder median=... align median=... gain=...
+```
+
+检查点：
+
+- 两版最终值一致；
+- reorder 的 hot symbol 间距约16B，align约64B；
+- 20轮中位数 align 低于 reorder。
+
+## 3. 优化简介
+
+BOLT 的 `ReorderData` 可按 profile 重排数据，但主线只有普通对齐。多线程程序里两个独立 writable globals 落在同一64B cache line 时，会互相拖慢。
+
+本项目增加：
+
+- `--reorder-data-code-refs`：从热函数代码引用推导 data hotness；
+- `--reorder-data-cache-line-align`：对 writable hot data 做64B对齐；
+- `--reorder-data-cache-line-size`：对齐大小，默认64。
+
+默认关闭。容量不足时，整个 section 关闭对齐，避免越界或部分 padding 残留。
+
+## 4. 实验结果
+
+WSL2 Ubuntu 22.04，8 vCPU，BOLT 固定为 2026-11-02 的 LLVM 主线快照 `5bd538799a5d`。
+
+| 负载 | 提升 |
+|---|---:|
+| 2线程，30轮 | 4.06% |
+| 4线程短负载 | 6.44% |
+| 4线程长负载（5轮） | 5.80% |
+| 8线程短负载 | 20.07% / 23.33% |
+| 8线程长负载（5轮） | 27.32% |
+| Docker clean-room | 3.37%–5.00% |
+
+单线程 hot globals 100轮未观察到可测性能回退；compute-bound 负载布局不变。
+更完整的原始数据见 [results/README.md](results/README.md)。
+
+## 5. Patch 应用
+
+基线：2026-11-02 的 LLVM 主线快照 `5bd538799a5dccc133375554b279cb5f34e772d5`。
+
+```bash
+cd /root/llvm-project
+git apply --check /path/to/0001-BOLT-data-align-prototype.patch
+git apply /path/to/0001-BOLT-data-align-prototype.patch
+```
+
+Patch SHA256：
+
+```text
+2933971f5955d3d803ed6959e2722c4bf291d433f181367ec542b9c6470bac10
+```
+
+正式补丁只有 `0001-BOLT-data-align-prototype.patch`。
+
+## 6. 仓库结构
 
 ```text
 .
 ├── README.md
-├── SUBMISSION.md
 ├── BOLT-cacheline-design.docx
 ├── BOLT-cacheline-design.pdf
-├── bench/
-│   ├── false_sharing_data.c
-│   └── false_sharing_1thread.c
-├── figures/
-│   ├── fig-pipeline.png
-│   └── screenshot-*.png
+├── patch/
 ├── docker/
 │   ├── Dockerfile
 │   ├── run.sh
-│   ├── README.md
 │   ├── bolt-data-align-slim.tar.gz
-│   └── artifacts/          # patched llvm-bolt + BOLT runtime libs
-├── docs/                   # 设计记录、实验记录、冻结/发布检查
-├── patch/
-│   └── 0001-BOLT-data-align-prototype.patch
-├── results/raw/            # 原始样本和日志
-└── scripts/                # 复现、测量和辅助脚本
+│   └── artifacts/
+├── bench/                  # 正式实验负载和边界用例
+├── scripts/                # 复现、测量和检查脚本
+├── results/raw/            # 核心实验原始数据
+├── figures/                # 报告图片
+└── docs/                   # 设计、实验和选题记录
 ```
 
-## 6. 快速开始（WSL）
+## 7. 实验环境与限制
+
+- Docker 镜像用于一键复现核心优化实验；
+- `scripts/` 中的扩展实验脚本保留开发环境配置，独立运行前需设置 `BOLT` 并生成相应测试负载；
+- 扩展实验重新运行时输出到 `results/rerun/`，不覆盖 `results/raw/` 的原始记录；
+- 只覆盖 `.data`；`.bss` 暂不支持；
+- 实验以人工构造的 false-sharing 微基准为主，缺少成功真实应用验证；
+- 没有 PMU，未直接测量 cache 一致性事件；
+- Mac 跨架构运行只用于验证输出一致性，性能数字不与 WSL 原生结果直接比较。
+
+这些限制在设计文档第5章有详细说明。
+
+## 8. 快速自检
 
 ```bash
-wsl -d Ubuntu-22.04
-cd /mnt/e/first_year_master/system_optimize/SO-project1
-source scripts/wsl-env.sh
-bash scripts/run-data-align4.sh
+bash scripts/final-check.sh
 ```
 
-## 7. 固定版本
+开发环境中的自检项：
 
-- LLVM commit：`5bd538799a5dccc133375554b279cb5f34e772d5`
-- BOLT：LLVM 24.0.0git
-- 构建：Release + assertions，`/root/llvm-project/build-bolt2`
+- 文档链接有效；
+- patch 可应用；
+- Docker 可运行；
+- 20次 A/B 中位数有正向提升。
 
-## 8. 已知限制
-
-- 当前只支持 `.data`，`.bss` 不被 `ReorderData` 接受；
-- benchmark 用 `.data` 尾部 4KB padding 提供 section slack；
-- SQLite 因 jump table 模式没有启用 data reorder，尚未做真实负载验证；
-- lit 测试已包含在 patch 中，不再单独保留早期手工样例。
-
-## 9. 文档
-
-- [最终报告](docs/final-report.md)
-- [课程要求与交付物映射](docs/submission-mapping.md)
-- **设计文档（提交版）**：[Word](BOLT-cacheline-design.docx) / [PDF](BOLT-cacheline-design.pdf)
-- [设计文档 Markdown 源](docs/design.md)
-- [时间线更新](docs/timeline-update.md)
-- [提交检查清单](docs/submission-checklist.md)
-- [课程要求核对](docs/requirements-audit.md)
-- [Phase 1 冻结记录](docs/phase1-freeze.md)
-- [Phase 3 扩展实验](docs/phase3-extensions.md)
-- [交付 Rehearsal](docs/rehearsal-2026-11-30.md)
-- [交付硬化记录](docs/hardening-2026-11-30.md)
-- [12/05 Rehearsal](docs/rehearsal-2026-12-05.md)
-- [Patch 审计](docs/patch-audit-2026-12-07.md)
-- [12/08 Rehearsal](docs/rehearsal-2026-12-08.md)
-- [发布检查 12/09](docs/release-check-2026-12-09.md)
-- [最终冻结 12/10](docs/freeze-2026-12-10.md)
-- [time 原始输出](results/raw/time-evidence-2026-12-01.txt)
-- [v1.0-rc1 Release Notes](docs/release-notes-v1.0-rc1.md)
-- [F 原型与结果](docs/09-f-prototype.md)
-- [设计候选](docs/01-candidates.md)
-- [决策日志](docs/decision-log.md)
-- [基准](docs/04-benchmarks.md)
-- [Docker](docker/README.md)
+性能数字会受 CPU、虚拟化环境和系统调度影响；程序输出一致、布局生效比固定百分比更重要。

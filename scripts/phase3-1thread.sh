@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT=/mnt/e/first_year_master/system_optimize/SO-project1
-BOLT=/root/llvm-project/build-bolt2/bin/llvm-bolt
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BOLT=${BOLT:-/root/llvm-project/build-bolt2/bin/llvm-bolt}
 SRC="$ROOT/bench/false_sharing_1thread.c"
 BIN=/tmp/fs1.base
 rm -f "$BIN" /tmp/fs1.* /tmp/prof.fdata

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT=/mnt/e/first_year_master/system_optimize/SO-project1
-BOLT=/root/llvm-project/build-bolt2/bin/llvm-bolt
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BOLT=${BOLT:-/root/llvm-project/build-bolt2/bin/llvm-bolt}
 SRC="$ROOT/bench/false_sharing_8threads.c"
 LONG=/tmp/fs8_long.c
 BIN="$ROOT/bench/generated/false-sharing-8t-long"
+mkdir -p "$(dirname "$BIN")"
 
 sed 's/#define ITER 10000000ULL/#define ITER 100000000ULL/' "$SRC" >"$LONG"
 gcc -O2 -pthread -fno-toplevel-reorder -no-pie -Wl,--emit-relocs -o "$BIN" "$LONG"

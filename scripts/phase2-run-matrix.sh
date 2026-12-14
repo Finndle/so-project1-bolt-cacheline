@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-OUT=${1:-/mnt/e/first_year_master/system_optimize/SO-project1/results/raw/false-sharing-matrix-2026-11-19.csv}
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OUT=${1:-"$ROOT/results/rerun/false-sharing-matrix.csv"}
+mkdir -p "$(dirname "$OUT")"
 echo "run,base,reorder,align,alignonly" > "$OUT"
 for i in $(seq 1 30); do
   b=$(/tmp/eval.base | awk '{print $1}')

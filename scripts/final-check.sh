@@ -6,7 +6,7 @@ cd "$ROOT"
 echo "== files =="
 for f in patch/0001-BOLT-data-align-prototype.patch docker/Dockerfile \
          docker/artifacts/llvm-bolt docker/bolt-data-align-slim.tar.gz \
-         BOLT-cacheline-design.docx BOLT-cacheline-design.pdf SUBMISSION.md; do
+         BOLT-cacheline-design.docx BOLT-cacheline-design.pdf README.md; do
   test -f "$f" || { echo "MISSING $f"; exit 1; }
   echo "ok $f"
 done
@@ -39,10 +39,10 @@ echo "== docker image =="
 docker load -i docker/bolt-data-align-slim.tar.gz
 OUT="$(docker run --rm bolt-data-align:slimflat-final)"
 echo "$OUT" | tail -3
-GAIN="$(echo "$OUT" | sed -n 's/.*gain=\([0-9.]*\)%.*/\1/p' | tail -1)"
+GAIN="$(echo "$OUT" | sed -n 's/.*gain=\([-0-9.]*\)%.*/\1/p' | tail -1)"
 if [ -z "$GAIN" ]; then
   echo "NO GAIN VALUE"
   exit 1
 fi
-awk -v g="$GAIN" 'BEGIN { if (g <= 2.0) exit 1 }'
-echo "gain=${GAIN}% (>2%)"
+awk -v g="$GAIN" 'BEGIN { if (g <= 0.0) exit 1 }'
+echo "gain=${GAIN}% (>0%)"

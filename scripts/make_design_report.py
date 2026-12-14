@@ -353,8 +353,9 @@ para("实验在WSL2 Ubuntu22.04上完成，使用8个可用的vCPU。BOLT是从L
 
 heading("4.2 负载", 2)
 para("微基准包含2、4、8三个线程版本。2线程版本有两个8B volatile globals，两个线程分别更新"
-     "一个；4线程和8线程版本分别有4个和8个globals，每个线程更新一个，并pin到不同CPU。所有"
-     "版本都用一个start_flag同步启动，循环次数固定，避免线程启动时间影响结果。另一个版本是"
+     "一个；4线程和8线程版本分别有4个和8个globals，每个线程更新一个。各线程尝试绑定到不同"
+     "CPU，并通过共享的start_flag控制计算开始；各版本采用固定循环次数，以保持计算工作量一致。"
+     "线程创建、启动同步及回收的计时口径见第4.3节。另一个版本是"
      "单线程边界：两个hot globals分别由两个noinline函数更新，用来观察“对齐触发但没有共享写”"
      "时会发生什么。")
 para("每个负载在.data末尾保留一段padding，用来给hot section的扩容留出余量；没有这段padding"
@@ -401,9 +402,10 @@ para("无回退还检查了两类边界。单线程下两个hot globals分别由
 heading("4.5 2线程主结果", 2)
 para("2线程下，reorder版本的a、b位于0x801000和0x801010，仍在同一条cache line；align版本把"
      "b放到0x801040，两者相差64B。30次交错测量的四组配置如表1。align相对reorder下降4.06%，"
-     "相对base下降3.77%；align相对reorder的bootstrap95%区间为2.93%–5.17%。只做reorder或只开align、不开"
-     "code-refs时，地址间距仍是16B，耗时与base的差异在噪声范围内；这说明收益来自“热度+对齐”"
-     "的组合，而不是单纯把数据搬到新section。")
+     "相对base下降3.77%；align相对reorder的bootstrap95%区间为2.93%–5.17%。仅启用reorder时，"
+     "两个变量的地址间距由8B增至16B，但仍位于同一条cache line；仅启用align而未启用code-refs时，"
+     "地址间距保持8B。两种配置的耗时与base的差异均处于噪声范围内，说明收益来自代码引用热度"
+     "分析与cache line对齐的共同作用。")
 table(["配置", "code-refs", "align", "地址间距", "中位数"],
       [["base", "关", "关", "8B（0x404080/88）", "0.0897s"],
        ["reorder", "开", "关", "16B（0x801000/10）", "0.0900s"],

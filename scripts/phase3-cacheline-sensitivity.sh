@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT=/mnt/e/first_year_master/system_optimize/SO-project1
-BOLT=/root/llvm-project/build-bolt2/bin/llvm-bolt
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BOLT=${BOLT:-/root/llvm-project/build-bolt2/bin/llvm-bolt}
 BIN="$ROOT/bench/generated/false-sharing-data/adjacent"
+mkdir -p "$(dirname "$BIN")"
+if [ ! -x "$BIN" ]; then
+  gcc -O2 -pthread -fno-toplevel-reorder -no-pie -Wl,--emit-relocs \
+    -o "$BIN" "$ROOT/bench/false_sharing_data.c"
+fi
 
 rm -f /tmp/prof.fdata
 "$BOLT" "$BIN" -instrument -o /tmp/cl.instr >/tmp/cl-instr.log 2>&1

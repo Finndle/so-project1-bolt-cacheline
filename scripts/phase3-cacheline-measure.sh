@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT=/mnt/e/first_year_master/system_optimize/SO-project1
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+mkdir -p "$ROOT/results/rerun"
 for sz in 64 128 256; do
   bash "$ROOT/scripts/bench-ab.sh" /tmp/cl.reorder "/tmp/cl.$sz" 20 \
-    > "$ROOT/results/raw/cacheline-$sz-2026-11-24.csv" 2>&1
+    > "$ROOT/results/rerun/cacheline-$sz.csv" 2>&1
 done
