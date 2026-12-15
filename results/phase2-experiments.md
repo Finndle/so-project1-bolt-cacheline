@@ -62,8 +62,6 @@
 ## 6. 证据
 
 - `results/raw/false-sharing-matrix-2026-11-19.csv`
-- `results/raw/false-sharing-bolt-50-2026-11-19.csv`
-- `results/raw/false-sharing-bolt-guard-2026-11-18.csv`
 
 ## 6.5 SQLite 真实负载尝试
 

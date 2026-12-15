@@ -15,7 +15,7 @@ from docx.shared import Cm, Pt, RGBColor
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "BOLT-cacheline-design.docx"
+OUT = ROOT / "51290713114 葛逸涛 系统优化课程项目1设计报告.docx"
 FIG = ROOT / "figures" / "fig-pipeline.png"
 TERM_FIG = ROOT / "figures" / "screenshot-2thread-time.png"
 ADDR_FIG = ROOT / "figures" / "screenshot-addresses.png"
@@ -113,6 +113,7 @@ def clean(text):
     text = re.sub(rf"(?<=[{CJK}])[ \t]+(?=[A-Za-z0-9])", "", text)
     text = re.sub(rf"(?<=[A-Za-z0-9])[ \t]+(?=[{CJK}])", "", text)
     text = re.sub(r"(?<=\d)[ \t]+(?=(?:s|ms|B|KB|MB|GB)\b)", "", text)
+    text = text.replace("–", "~")
     return text
 
 
@@ -346,9 +347,8 @@ heading("4 实验验证")
 heading("4.1 环境与基线", 2)
 para("实验在WSL2 Ubuntu22.04上完成，使用8个可用的vCPU。BOLT是从LLVM24.0.0git源码构建的"
      "Release版本，带assertions；LLVM/BOLT commit为5bd538799a5dccc133375554b279cb5f34e772d5。"
-     "依据课程要求，实验固定使用2026年11月2日的LLVM主线快照5bd538799a5d。后续main继续推进"
-     "（2026-12-10查新时已到406979eec14a），本文实测数据均来自该固定快照，没有在后续main上"
-     "重编。由于环境没有暴露PMU，perf stat不能使用，因此"
+     "依据课程要求，实验固定使用2026年11月2日的LLVM主线快照5bd538799a5d。由于环境没有"
+     "暴露PMU，perf stat不能使用，因此"
      "实验统一使用BOLT instrumentation profile和程序内部的CLOCK_MONOTONIC wall time。")
 
 heading("4.2 负载", 2)
@@ -570,9 +570,9 @@ heading("AI 使用说明")
 para("选题阶段，AI用于提出候选方向和整理思路，其中包括后来采用的cache-line对齐方向。围绕"
      "代码布局、数据布局和指令优化进行了多轮讨论，也尝试过热循环拆分、间接跳转对齐、cold "
      "fragment去重、常量实参特化、常量大小memcpy等方向；其中一些因为收益不稳定、候选点太少"
-     "或实现风险高被放弃。最终结合BOLT主线TODO、实验条件和实现成本确定cache-line对齐方案；"
-     "设计取舍、代码实现、实验执行和数据核对均在本项目中完成。具体过程记录在"
-     "docs/05-b-feasibility.md至08-new-directions.md中。")
+     "或实现风险高被放弃。设计取舍、代码实现、实验执行和数据核对均在本项目中完成；早期"
+     "候选方案的收益、实现风险和实验条件在选择时做过比较，最终以BOLT主线TODO、可复现性和"
+     "实现成本为依据。")
 para("AI主要用于候选讨论、代码调试辅助和文档整理。本文的性能数字来自实际运行，AI生成的"
      "内容不作为结论依据；所有结果都经过实验或BOLT输出核对。")
 

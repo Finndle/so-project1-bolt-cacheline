@@ -4,9 +4,16 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 echo "== files =="
-for f in patch/0001-BOLT-data-align-prototype.patch docker/Dockerfile \
-         docker/artifacts/llvm-bolt docker/bolt-data-align-slim.tar.gz \
-         BOLT-cacheline-design.docx BOLT-cacheline-design.pdf README.md; do
+FILES=(
+  patch/0001-BOLT-data-align-prototype.patch
+  docker/Dockerfile
+  docker/artifacts/llvm-bolt
+  docker/bolt-data-align-slim.tar.gz
+  "51290713114 葛逸涛 系统优化课程项目1设计报告.docx"
+  "51290713114 葛逸涛 系统优化课程项目1设计报告.pdf"
+  README.md
+)
+for f in "${FILES[@]}"; do
   test -f "$f" || { echo "MISSING $f"; exit 1; }
   echo "ok $f"
 done

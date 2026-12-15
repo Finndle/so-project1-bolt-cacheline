@@ -27,6 +27,11 @@
 | 离线镜像最终运行 | `raw/docker-slim-final2-2026-12-10.txt` |
 | 远端 clean-room | `raw/docker-f-remote-clean-2026-11-23.txt` |
 
+## 实验记录
+
+- `phase2-experiments.md`：2线程主实验、四组消融、对照负载和置信区间；
+- `phase3-extensions.md`：4/8线程、长负载和 cache-line 敏感性。
+
 ## 说明
 
 - `raw/` 保留主要实验的原始测量数据；部分扩展实验通过报告中的逐轮样本、终端截图及汇总结果提供依据；

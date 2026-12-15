@@ -87,7 +87,7 @@ g7 = 0x8011c0
 
 - `isSupported` 接受 `isBSS()`；
 - `reorderContents` 对 NOBITS 写零填充；
-- 用 `bench/false_sharing_bss.c` 做 4 线程验证。
+- 使用四线程 `.bss` 测试负载进行验证，该探索性负载已归档。
 
 结果：
 

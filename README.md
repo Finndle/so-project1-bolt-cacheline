@@ -8,10 +8,10 @@
 |---|---|---|
 | 代码 Patch | `patch/0001-BOLT-data-align-prototype.patch` | 实现、选项和 lit 测试 |
 | Docker 镜像 | `docker/bolt-data-align-slim.tar.gz` | 含 `llvm-bolt`、测试负载和一键脚本 |
-| 设计文档 | `BOLT-cacheline-design.pdf` | 11页，问题/设计/实现/实验/局限性 |
+| 设计文档 | `51290713114 葛逸涛 系统优化课程项目1设计报告.pdf` | 11页，问题/设计/实现/实验/局限性 |
 
 设计文档正文10页、附录1页，包含问题描述、优化设计、实现细节、实验验证、
-局限性、有效性威胁和 AI 使用说明；Word 版本为 `BOLT-cacheline-design.docx`。
+局限性、有效性威胁和 AI 使用说明；Word 版本为 `51290713114 葛逸涛 系统优化课程项目1设计报告.docx`。
 
 ## 2. Docker 一键复现
 
@@ -81,7 +81,7 @@ WSL2 Ubuntu 22.04，8 vCPU，BOLT 固定为 2026-11-02 的 LLVM 主线快照 `5b
 | 4线程长负载（5轮） | 5.80% |
 | 8线程短负载 | 20.07% / 23.33% |
 | 8线程长负载（5轮） | 27.32% |
-| Docker clean-room | 3.37%–5.00% |
+| Docker clean-room | 3.37%~5.00% |
 
 单线程 hot globals 100轮未观察到可测性能回退；compute-bound 负载布局不变。
 更完整的原始数据见 [results/README.md](results/README.md)。
@@ -109,8 +109,8 @@ Patch SHA256：
 ```text
 .
 ├── README.md
-├── BOLT-cacheline-design.docx
-├── BOLT-cacheline-design.pdf
+├── 51290713114 葛逸涛 系统优化课程项目1设计报告.docx
+├── 51290713114 葛逸涛 系统优化课程项目1设计报告.pdf
 ├── patch/
 ├── docker/
 │   ├── Dockerfile
@@ -119,9 +119,12 @@ Patch SHA256：
 │   └── artifacts/
 ├── bench/                  # 正式实验负载和边界用例
 ├── scripts/                # 复现、测量和检查脚本
-├── results/raw/            # 核心实验原始数据
-├── figures/                # 报告图片
-└── docs/                   # 设计、实验和选题记录
+├── results/
+│   ├── README.md           # 数据索引
+│   ├── phase2-experiments.md
+│   ├── phase3-extensions.md
+│   └── raw/                # 核心实验原始数据
+└── figures/                # 报告图片
 ```
 
 ## 7. 实验环境与限制
